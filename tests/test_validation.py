@@ -1,8 +1,9 @@
+from time import sleep
 import pytest
-from pytest_benchmark.fixture import BenchmarkFixture
 
 from pscim_example import ExchangeDirection, User
 
+from .conftest import ProfileRunner
 from .fixtures import FULL_USER, FULL_USER_JSON
 
 
@@ -12,9 +13,9 @@ from .fixtures import FULL_USER, FULL_USER_JSON
     ExchangeDirection.REQUEST,
     ExchangeDirection.RESPONSE
 ])
-def test_full_user_validation(benchmark: BenchmarkFixture, direction: ExchangeDirection) -> None:
+def test_full_user_validation(profile: ProfileRunner, direction: ExchangeDirection) -> None:
     """Test full user from RFC 7643 section 8.2 gets validated (python)."""
-    full_user_object: User = benchmark(User.model_validate, FULL_USER, scim_direction=direction)
+    full_user_object: User = profile(User.model_validate, FULL_USER, scim_direction=direction)
 
     # Check normal attributes
     assert full_user_object.user_name == "bjensen@example.com"
@@ -36,9 +37,9 @@ def test_full_user_validation(benchmark: BenchmarkFixture, direction: ExchangeDi
     ExchangeDirection.REQUEST,
     ExchangeDirection.RESPONSE
 ])
-def test_full_user_validation_json(benchmark: BenchmarkFixture, direction: ExchangeDirection) -> None:
+def test_full_user_validation_json(profile: ProfileRunner, direction: ExchangeDirection) -> None:
     """Test full user from RFC 7643 section 8.2 gets validated (json)."""
-    full_user_object: User = benchmark(User.model_validate_json, FULL_USER_JSON, scim_direction=direction)
+    full_user_object: User = profile(User.model_validate_json, FULL_USER_JSON, scim_direction=direction)
 
     # Check normal attributes
     assert full_user_object.user_name == "bjensen@example.com"

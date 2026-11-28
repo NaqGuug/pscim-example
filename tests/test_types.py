@@ -1,5 +1,4 @@
 import pytest
-from pytest_benchmark.fixture import BenchmarkFixture
 
 from pscim_example.types import re_python_rfc3986_URI_reference
 
@@ -13,8 +12,8 @@ from pscim_example.types import re_python_rfc3986_URI_reference
     "urn:example:animal:ferret:nose",
     "Users/2819c223-7f76-453a-919d-413861904646",
 ])
-def test_uri_validation(benchmark: BenchmarkFixture, uri: str) -> None:
-    match = benchmark(re_python_rfc3986_URI_reference.match, uri)
+def test_uri_validation(uri: str) -> None:
+    match = re_python_rfc3986_URI_reference.match(uri)
     assert match is not None
     assert match.string == uri
     assert match.endpos == len(uri)

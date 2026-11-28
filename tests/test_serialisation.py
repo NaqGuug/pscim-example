@@ -1,10 +1,10 @@
 from typing import Any
 
 import pytest
-from pytest_benchmark.fixture import BenchmarkFixture
 
 from pscim_example import ExchangeDirection, User
 
+from .conftest import ProfileRunner
 from .fixtures import FULL_USER, FULL_USER_JSON
 
 
@@ -14,11 +14,11 @@ from .fixtures import FULL_USER, FULL_USER_JSON
     ExchangeDirection.REQUEST,
     ExchangeDirection.RESPONSE
 ])
-def test_full_user_dump(benchmark: BenchmarkFixture, direction: ExchangeDirection) -> None:
+def test_full_user_dump(profile: ProfileRunner direction: ExchangeDirection) -> None:
     """Test full user from RFC 7643 section 8.2 gets dumped (python)."""
     # NOTE: This test depends on correct user validation
     full_user_object: User = User.model_validate(FULL_USER)
-    dump: dict[str, Any] = benchmark(full_user_object.model_dump, scim_direction=direction)
+    dump: dict[str, Any] = profile(full_user_object.model_dump, scim_direction=direction)
 
     # Check normal attributes
     assert "userName" in dump
@@ -44,11 +44,11 @@ def test_full_user_dump(benchmark: BenchmarkFixture, direction: ExchangeDirectio
     ExchangeDirection.REQUEST,
     ExchangeDirection.RESPONSE
 ])
-def test_full_user_dump_json(benchmark: BenchmarkFixture, direction: ExchangeDirection) -> None:
+def test_full_user_dump_json(profile: ProfileRunner direction: ExchangeDirection) -> None:
     """Test full user from RFC 7643 section 8.2 gets dumped (json)."""
     # NOTE: This test depends on correct user validation
     full_user_object: User = User.model_validate_json(FULL_USER_JSON)
-    dump: str = benchmark(full_user_object.model_dump_json, scim_direction=direction)
+    dump: str = profile(full_user_object.model_dump_json, scim_direction=direction)
 
     # Check normal attributes
     assert "userName" in dump
