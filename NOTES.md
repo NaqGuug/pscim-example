@@ -1,7 +1,16 @@
 # Notes while developing library
-- Raw Pydantic validation (full user json) takes around 25 microseconds (median)
-    - No custom validation, just Pydantic
-    - 50 us if fields are normalised (mandatory)
+
+## Performance
+
+### Validation
+- Raw Pydantic validation (full user json+python): 80 microseconds (median)
+- URI regex: +100us
+- Lowercase normalisation: +80us
+- For-loop characteristic validation
+    - Responses: +180us
+    - Others land in error marginal
+
+
 - URI regex validation is slow?
     - Full URI regex adds around 25 microseconds of overhead when validating full user
     - That's 50 % increase

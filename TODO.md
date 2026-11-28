@@ -7,7 +7,7 @@
 ## Context (GET, POST differences on characteristics)
 Request
 - Validation: ignore read_only, error if missing required
-- Serialisation: ignore read_only
+- Serialisation: ignore read_only, error if missing required?
 
 Response
 - Validation: never/always warnings if present/missing
@@ -26,6 +26,11 @@ Cache
 - Required (validation)
 - Returned always/never/request (serialisation)
 - Returned always/never (validation)
+
+BENCHMARK (validation/serialisation)
+- Operations without custom validation/serialisation
+- Operation with for-loop
+- Operation with class cache
 
 ## Extensions
 - How to add/remove extensions as inheritance doesn't work?

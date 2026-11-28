@@ -221,3 +221,6 @@ __marimo__/
 
 # Pytest-benchmark
 .benchmarks
+
+# Pyinstrument
+.profiles
