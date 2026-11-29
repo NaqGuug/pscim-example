@@ -1,7 +1,7 @@
 import pytest
 from pytest_benchmark.fixture import BenchmarkFixture
 
-from pscim_example.types import re_python_rfc3986_URI_reference
+from pscim_example.base_types import re_python_rfc3986_URI_reference
 
 
 @pytest.mark.parametrize("uri", [

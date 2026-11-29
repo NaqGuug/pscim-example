@@ -15,7 +15,7 @@ from pydantic import (
 from pydantic.config import ExtraValues
 from pydantic.main import IncEx
 
-from .characteristics import (
+from pscim_example.characteristics import (
     CharacteristicCache,
     ExchangeDirection,
     Mutability,
@@ -49,10 +49,14 @@ class SCIMBaseModel(BaseModel):
         allow_inf_nan=False,
     )
 
+    _validation_alias_cache: ClassVar[dict[str, str]]
     _characteristic_cache: ClassVar[CharacteristicCache]
 
     @classmethod
     def __pydantic_on_complete__(cls) -> None:
+        # Validation alias -> field name
+        validation_alias: dict[str, str] = {}
+
         # Mutability
         read_only: set[str] = set[str]()
         immutable: set[str] = set[str]()
@@ -65,11 +69,13 @@ class SCIMBaseModel(BaseModel):
         # Required
         required: set[str] = set[str]()
 
-        for field_info in cls.model_fields.values():
+        for field_name, field_info in cls.model_fields.items():
+            assert isinstance(field_info.validation_alias, str)
+            validation_alias[field_info.validation_alias] = field_name
+
             alias = field_info.serialization_alias
             metadata = field_info.metadata
-            if alias is None:
-                continue
+            assert alias is not None
 
             if Mutability.READ_ONLY in metadata:
                 read_only.add(alias)
@@ -86,6 +92,7 @@ class SCIMBaseModel(BaseModel):
             if Required.TRUE in metadata:
                 required.add(alias)
 
+        cls._validation_alias_cache = validation_alias
         cls._characteristic_cache = CharacteristicCache(
             mutability=MutabilityCache(
                 read_only=frozenset(read_only),

@@ -2,14 +2,14 @@ from typing import Annotated
 
 from pydantic import Base64Bytes, Field
 
-from ..characteristics import (
+from pscim_example import (
+    URI,
     Mutability,
     Required,
     Returned,
     Uniqueness,
 )
-from ..types import URI, ComplexAttribute
-from .resource import Resource
+from pscim_example.resources import ComplexAttribute, Resource
 
 
 class Name(ComplexAttribute):

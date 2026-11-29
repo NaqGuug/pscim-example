@@ -1,14 +1,15 @@
 from datetime import datetime
 from typing import Annotated
 
-from ..base import SCIMBaseModel
-from ..characteristics import (
+from pscim_example import (
+    URI,
     CaseExact,
     Mutability,
     Returned,
+    SCIMBaseModel,
     Uniqueness,
 )
-from ..types import URI, ComplexAttribute
+from pscim_example.resources import ComplexAttribute
 
 
 class Meta(ComplexAttribute):
