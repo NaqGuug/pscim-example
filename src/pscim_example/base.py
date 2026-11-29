@@ -1,6 +1,6 @@
 import warnings
 from collections.abc import Callable
-from typing import Any, Literal, Self
+from typing import Any, ClassVar, Literal, Self
 
 from pydantic import (
     AliasGenerator,
@@ -16,10 +16,13 @@ from pydantic.config import ExtraValues
 from pydantic.main import IncEx
 
 from .characteristics import (
+    CharacteristicCache,
     ExchangeDirection,
     Mutability,
+    MutabilityCache,
     Required,
     Returned,
+    ReturnedCache,
 )
 
 
@@ -46,6 +49,56 @@ class SCIMBaseModel(BaseModel):
         allow_inf_nan=False,
     )
 
+    _characteristic_cache: ClassVar[CharacteristicCache]
+
+    @classmethod
+    def __pydantic_on_complete__(cls) -> None:
+        # Mutability
+        read_only: set[str] = set[str]()
+        immutable: set[str] = set[str]()
+
+        # Returned
+        always: set[str] = set[str]()
+        never: set[str] = set[str]()
+        request: set[str] = set[str]()
+
+        # Required
+        required: set[str] = set[str]()
+
+        for field_info in cls.model_fields.values():
+            alias = field_info.serialization_alias
+            metadata = field_info.metadata
+            if alias is None:
+                continue
+
+            if Mutability.READ_ONLY in metadata:
+                read_only.add(alias)
+            elif Mutability.IMMUTABLE in metadata:
+                immutable.add(alias)
+
+            if Returned.ALWAYS in metadata:
+                always.add(alias)
+            elif Returned.NEVER in metadata:
+                never.add(alias)
+            elif Returned.REQUEST in metadata:
+                request.add(alias)
+
+            if Required.TRUE in metadata:
+                required.add(alias)
+
+        cls._characteristic_cache = CharacteristicCache(
+            mutability=MutabilityCache(
+                read_only=frozenset(read_only),
+                immutable=frozenset(immutable)
+            ),
+            required=frozenset(required),
+            returned=ReturnedCache(
+                always=frozenset(always),
+                never=frozenset(never),
+                request=frozenset(request)
+            )
+        )
+
     @model_validator(mode="before")
     @classmethod
     def validate_characteristics(cls, data: Any, info: ValidationInfo) -> Any:
@@ -61,36 +114,22 @@ class SCIMBaseModel(BaseModel):
         if scim_direction in (None, ExchangeDirection.NONE):
             return normalised_data
 
-        for field_info in cls.model_fields.values():
-            metadata = field_info.metadata
-            validation_alias = field_info.validation_alias
-            serialisation_alias = field_info.serialization_alias
-
-            if scim_direction == ExchangeDirection.REQUEST:
-                if (
-                    Mutability.READ_ONLY in metadata
-                    and validation_alias in normalised_data
-                ):
-                    del normalised_data[validation_alias]
-                elif (
-                    Required.TRUE in metadata
-                    and normalised_data.get(validation_alias, None) is None
-                ):
+        if scim_direction == ExchangeDirection.REQUEST:
+            for serialisation_alias in cls._characteristic_cache.mutability.read_only:
+                normalised_data.pop(serialisation_alias.lower(), None)
+            for serialisation_alias in cls._characteristic_cache.required:
+                if normalised_data.get(serialisation_alias.lower(), None) is None:
                     raise ValueError(f"Field '{serialisation_alias}' is required.")
-            elif scim_direction == ExchangeDirection.RESPONSE:
-                if (
-                    Returned.NEVER in metadata
-                    and normalised_data.get(validation_alias, None) is not None
-                ):
+        elif scim_direction == ExchangeDirection.RESPONSE:
+            for serialisation_alias in cls._characteristic_cache.returned.never:
+                if normalised_data.get(serialisation_alias.lower(), None) is not None:
                     warnings.warn(
                         f"Field '{serialisation_alias}' with returned "
                         "characteristic 'never' has value.",
                         RuntimeWarning
                     )
-                elif (
-                    Returned.ALWAYS in metadata
-                    and normalised_data.get(validation_alias, None) is None
-                ):
+            for serialisation_alias in cls._characteristic_cache.returned.always:
+                if normalised_data.get(serialisation_alias.lower(), None) is None:
                     warnings.warn(
                         f"Field '{serialisation_alias}' with returned "
                         "characteristic 'always' doesn't have a value.",
@@ -114,13 +153,18 @@ class SCIMBaseModel(BaseModel):
         if scim_direction in (None, ExchangeDirection.NONE):
             return serialised
 
-        for field_info in type(self).model_fields.values():
-            if scim_direction == ExchangeDirection.REQUEST:
-                if Mutability.READ_ONLY in field_info.metadata:
-                    serialised.pop(field_info.serialization_alias, None)
-            if scim_direction == ExchangeDirection.RESPONSE:
-                # TODO: Always and Never manually, include and exclud by Pydantic
-                pass
+        if scim_direction == ExchangeDirection.REQUEST:
+            for serialisation_alias in self._characteristic_cache.mutability.read_only:
+                if info.exclude_none:
+                    serialised.pop(serialisation_alias, None)
+                else:
+                    serialised[serialisation_alias] = None
+            for serialisation_alias in self._characteristic_cache.required:
+                if serialised.get(serialisation_alias, None) is None:
+                    raise ValueError(f"Field '{serialisation_alias}' is required.")
+        elif scim_direction == ExchangeDirection.RESPONSE:
+            # TODO: Always and Never manually, include and exclud by Pydantic
+            pass
 
         return serialised
 
