@@ -1,6 +1,15 @@
 import warnings
 from collections.abc import Callable
-from typing import Any, ClassVar, Literal, Self
+from types import UnionType
+from typing import (
+    Any,
+    ClassVar,
+    Literal,
+    Self,
+    Union,
+    get_args,
+    get_origin,
+)
 
 from pydantic import (
     AliasGenerator,
@@ -15,15 +24,19 @@ from pydantic import (
 from pydantic.config import ExtraValues
 from pydantic.main import IncEx
 
-from pscim_example.characteristics import (
+from pscim_example.caches import (
     CharacteristicCache,
-    ExchangeDirection,
-    Mutability,
+    FieldCache,
     MutabilityCache,
-    Required,
-    Returned,
     ReturnedCache,
 )
+from pscim_example.characteristics import (
+    ExchangeDirection,
+    Mutability,
+    Required,
+    Returned,
+)
+from pscim_example.response_parameters import IncExDict, ResponseParameters
 
 
 def snake_to_camel(string: str) -> str:
@@ -49,13 +62,14 @@ class SCIMBaseModel(BaseModel):
         allow_inf_nan=False,
     )
 
-    _validation_alias_cache: ClassVar[dict[str, str]]
+    _field_cache: ClassVar[dict[str, FieldCache]]
+    """Validation alias -> Field info"""
     _characteristic_cache: ClassVar[CharacteristicCache]
+    """Cache for characteristics"""
 
     @classmethod
     def __pydantic_on_complete__(cls) -> None:
-        # Validation alias -> field name
-        validation_alias: dict[str, str] = {}
+        field_cache: dict[str, FieldCache] = {}
 
         # Mutability
         read_only: set[str] = set[str]()
@@ -70,8 +84,19 @@ class SCIMBaseModel(BaseModel):
         required: set[str] = set[str]()
 
         for field_name, field_info in cls.model_fields.items():
-            assert isinstance(field_info.validation_alias, str)
-            validation_alias[field_info.validation_alias] = field_name
+            assert isinstance(field_info.validation_alias, str), "Validation alias must be string."
+
+            # Get field base type
+            assert get_origin(field_info.annotation) in (Union, UnionType), "Fields must be optional."
+            field_type = get_args(field_info.annotation)[0]
+            is_multivalued = get_origin(field_type) is list
+            base_type = get_args(field_type)[0] if is_multivalued else field_type
+
+            field_cache[field_info.validation_alias] = FieldCache(
+                field_name=field_name,
+                base_type=base_type,
+                is_multivalued=is_multivalued,
+            )
 
             alias = field_info.serialization_alias
             metadata = field_info.metadata
@@ -92,7 +117,7 @@ class SCIMBaseModel(BaseModel):
             if Required.TRUE in metadata:
                 required.add(alias)
 
-        cls._validation_alias_cache = validation_alias
+        cls._field_cache = field_cache
         cls._characteristic_cache = CharacteristicCache(
             mutability=MutabilityCache(
                 read_only=frozenset(read_only),
@@ -175,9 +200,43 @@ class SCIMBaseModel(BaseModel):
 
         return serialised
 
+    # TODO: Make prettier, always and never
+    @classmethod
+    def _response_parameters_to_inc_ex(
+        cls,
+        response_parameters: ResponseParameters,
+    ) -> tuple[IncEx | None, IncEx | None]:
+        inc_ex_filter: IncExDict = {}
+        fields = response_parameters.attributes or response_parameters.excluded_attributes
+        assert fields is not None
+
+        # TODO: Maybe move to ResponseParameters, convert to recursive function?
+        # TODO: Include list __all__ filtering
+        for attribute in fields:
+            field, _, sub_field = attribute.partition(".")
+            field_cache = cls._field_cache[field]
+            field_alias = field_cache.field_name
+
+            if not sub_field:
+                inc_ex_filter[field_alias] = True
+            elif inc_ex_filter.get(field_alias) is not True:
+                assert issubclass(field_cache.base_type, cls)
+                sub_field_alias = field_cache.base_type._field_cache[sub_field].field_name
+                sub_filter = inc_ex_filter.setdefault(field_alias, {})
+                sub_filter[sub_field_alias] = True  # ty: ignore[invalid-assignment]
+
+        if response_parameters.attributes is not None:
+            return inc_ex_filter, None
+        elif response_parameters.excluded_attributes is not None:
+            return None, inc_ex_filter
+        else:
+            # TODO: Return default exclusion (never + request) [cached]
+            return None, None
+
     def model_dump(
         self,
         scim_direction: ExchangeDirection | None = ExchangeDirection.NONE,
+        response_parameters: ResponseParameters | None = None,
         *,
         mode: Literal['json', 'python'] | str = 'python',
         include: IncEx | None = None,
@@ -199,6 +258,8 @@ class SCIMBaseModel(BaseModel):
             context["scim_direction"] = scim_direction
             mode = "json"
             exclude_none = True
+            if response_parameters is not None:
+                include, exclude = self._response_parameters_to_inc_ex(response_parameters)
         return super().model_dump(
             mode=mode,
             include=include,
@@ -219,6 +280,7 @@ class SCIMBaseModel(BaseModel):
     def model_dump_json(
         self,
         scim_direction: ExchangeDirection | None = ExchangeDirection.NONE,
+        response_parameters: ResponseParameters | None = None,
         *,
         indent: int | None = None,
         ensure_ascii: bool = False,
@@ -240,6 +302,8 @@ class SCIMBaseModel(BaseModel):
             context = context or {}
             context["scim_direction"] = scim_direction
             exclude_none = True
+            if response_parameters is not None:
+                include, exclude = self._response_parameters_to_inc_ex(response_parameters)
         return super().model_dump_json(
             indent=indent,
             ensure_ascii=ensure_ascii,

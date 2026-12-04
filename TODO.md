@@ -12,10 +12,16 @@ Response
     - "Default" returned except excluded
     - "Request" not returned except included
 
-BENCHMARK (validation/serialisation)
-- Operations without custom validation/serialisation
-- Operation with for-loop
-- Operation with class cache
+- ResponseParameters[Resource]???
+    - That way we could validate the incoming list of attributes?
+    - Take generic type -> field cache -> Validate and transform
+- OR pass comma separated list to model_dump, validate there?
+    - Above probably doesn't work
+
+- https://pydantic.dev/docs/validation/latest/concepts/serialization/#field-inclusion-and-exclusion
+- Include: always + include - never
+- Exclude: never + exclude - always
+- Default: always + default - request - never (exclude: never + request)
 
 ## Extensions
 - How to add/remove extensions as inheritance doesn't work?

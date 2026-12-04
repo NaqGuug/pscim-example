@@ -1,12 +1,7 @@
 import re
-from typing import Annotated, Self
+from typing import Annotated
 
-from pydantic import (
-    BaseModel,
-    Field,
-    StringConstraints,
-    model_validator,
-)
+from pydantic import Field
 
 # https://jmrware.com/articles/2009/uri_regexp/URI_regex.html
 re_python_rfc3986_URI_reference = re.compile(
@@ -100,18 +95,3 @@ re_python_rfc3986_URI_reference = re.compile(
 )
 
 type URI = Annotated[str, Field(pattern=re_python_rfc3986_URI_reference)]
-
-
-class ResponseParameters(BaseModel):
-    """RFC 7644 section 3.9 parameters to include/exclude fields."""
-    attributes: Annotated[str | None, StringConstraints(to_lower=True)] = None
-    excluded_attributes: Annotated[str | None, StringConstraints(to_lower=True)] = None
-
-    @model_validator(mode="after")
-    def mutual_exclusion(self) -> Self:
-        if (
-            self.attributes is not None
-            and self.excluded_attributes is not None
-        ):
-            raise ValueError("'attributes' and 'excludedAttributes' are mutually exclusive.")
-        return self
