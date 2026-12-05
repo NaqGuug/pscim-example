@@ -194,44 +194,49 @@ class SCIMBaseModel(BaseModel):
             for serialisation_alias in self._characteristic_cache.required:
                 if serialised.get(serialisation_alias, None) is None:
                     raise ValueError(f"Field '{serialisation_alias}' is required.")
-        elif scim_direction == ExchangeDirection.RESPONSE:
-            # TODO: Always and Never manually, include and exclud by Pydantic
-            pass
 
         return serialised
 
-    # TODO: Make prettier, always and never
     @classmethod
-    def _response_parameters_to_inc_ex(
+    def _response_params_to_inc_ex(
         cls,
-        response_parameters: ResponseParameters,
-    ) -> tuple[IncEx | None, IncEx | None]:
-        inc_ex_filter: IncExDict = {}
-        fields = response_parameters.attributes or response_parameters.excluded_attributes
-        assert fields is not None
-
-        # TODO: Maybe move to ResponseParameters, convert to recursive function?
-        # TODO: Include list __all__ filtering
-        for attribute in fields:
-            field, _, sub_field = attribute.partition(".")
-            field_cache = cls._field_cache[field]
-            field_alias = field_cache.field_name
-
-            if not sub_field:
-                inc_ex_filter[field_alias] = True
-            elif inc_ex_filter.get(field_alias) is not True:
-                assert issubclass(field_cache.base_type, cls)
-                sub_field_alias = field_cache.base_type._field_cache[sub_field].field_name
-                sub_filter = inc_ex_filter.setdefault(field_alias, {})
-                sub_filter[sub_field_alias] = True  # ty: ignore[invalid-assignment]
-
-        if response_parameters.attributes is not None:
-            return inc_ex_filter, None
-        elif response_parameters.excluded_attributes is not None:
-            return None, inc_ex_filter
-        else:
+        response_parameters: ResponseParameters | None
+    ) -> tuple[IncExDict | None, IncExDict | None]:
+        if response_parameters is None:
             # TODO: Return default exclusion (never + request) [cached]
             return None, None
+
+        # TODO: Extensions
+        inc_ex_filter: IncExDict = {}
+        for attribute in response_parameters.param:
+            field, _, sub_field = attribute.partition(".")
+
+            if field not in cls._field_cache:
+                raise ValueError(f"Field '{field}' doesn't exist.")
+
+            field_cache = cls._field_cache[field]
+            field_name = field_cache.field_name
+            field_type = field_cache.base_type
+            is_multivalued = field_cache.is_multivalued
+
+            if not sub_field:
+                inc_ex_filter[field_name] = True
+            elif inc_ex_filter.get(field_name) is not True:
+                if not issubclass(field_type, SCIMBaseModel):
+                    raise ValueError(f"Field '{field}' is not complex attribute.")
+                elif sub_field not in field_type._field_cache:
+                    raise ValueError(f"Sub-field '{sub_field}' doesn't exist in '{field}'")
+                sub_field_cache = field_type._field_cache[sub_field]
+                sub_filter = inc_ex_filter.setdefault(field_name, {})
+                if is_multivalued:
+                    sub_filter = sub_filter.setdefault("__all__", {})  # ty: ignore[missing-union-attribute]
+                sub_filter[sub_field_cache.field_name] = True  # ty: ignore[invalid-assignment]
+
+        # TODO: Always and never
+        if response_parameters.mode == "include":
+            return inc_ex_filter, None
+        else:  # Exclude
+            return None, inc_ex_filter
 
     def model_dump(
         self,
@@ -258,8 +263,7 @@ class SCIMBaseModel(BaseModel):
             context["scim_direction"] = scim_direction
             mode = "json"
             exclude_none = True
-            if response_parameters is not None:
-                include, exclude = self._response_parameters_to_inc_ex(response_parameters)
+            include, exclude = self._response_params_to_inc_ex(response_parameters)
         return super().model_dump(
             mode=mode,
             include=include,
@@ -302,8 +306,7 @@ class SCIMBaseModel(BaseModel):
             context = context or {}
             context["scim_direction"] = scim_direction
             exclude_none = True
-            if response_parameters is not None:
-                include, exclude = self._response_parameters_to_inc_ex(response_parameters)
+            include, exclude = self._response_params_to_inc_ex(response_parameters)
         return super().model_dump_json(
             indent=indent,
             ensure_ascii=ensure_ascii,

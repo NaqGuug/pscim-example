@@ -1,9 +1,8 @@
-from typing import Any, Literal, Self
+from typing import Any, Literal
 
 from pydantic import (
     BaseModel,
     field_validator,
-    model_validator,
 )
 
 type IncExDict = dict[str, Literal[True] | "IncExDict"]
@@ -12,24 +11,15 @@ type IncExDict = dict[str, Literal[True] | "IncExDict"]
 # https://datatracker.ietf.org/doc/html/rfc7644#section-3.9
 class ResponseParameters(BaseModel):
     """RFC 7644 section 3.9 parameters to include/exclude fields."""
-    attributes: list[str] | None = None
-    excluded_attributes: list[str] | None = None
+    param: list[str]
+    mode: Literal["include", "exclude"] = "include"
 
-    @field_validator("attributes", "excluded_attributes", mode="before")
+    @field_validator("param", mode="before")
     @classmethod
     def to_list(cls, value: Any) -> Any:
         if isinstance(value, str):
             return [v.strip() for v in value.lower().split(",") if v.strip()]
         return value
-
-    @model_validator(mode="after")
-    def mutual_exclusion(self) -> Self:
-        if (
-            self.attributes is not None
-            and self.excluded_attributes is not None
-        ):
-            raise ValueError("'attributes' and 'excludedAttributes' are mutually exclusive.")
-        return self
 
     @classmethod
     def update_fields(cls, target: IncExDict, additions: IncExDict) -> None:
