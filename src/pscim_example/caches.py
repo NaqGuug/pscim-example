@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from pscim_example.response_parameters import AttributeNotation
+
 
 @dataclass(frozen=True, slots=True)
 class FieldCache:
@@ -34,3 +36,11 @@ class CharacteristicCache:
     mutability: MutabilityCache
     required: frozenset[str]
     returned: ReturnedCache
+
+
+@dataclass(frozen=True, slots=True)
+class ResponseParametersCache:
+    """Cache for response parameters"""
+    always: frozenset[AttributeNotation]
+    never: frozenset[AttributeNotation]
+    request: frozenset[AttributeNotation]

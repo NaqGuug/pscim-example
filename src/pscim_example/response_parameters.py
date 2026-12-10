@@ -6,39 +6,24 @@ from pydantic import (
 )
 
 type IncExDict = dict[str, Literal[True] | "IncExDict"]
+# TODO: Named tuple
+type AttributeNotation = tuple[str, str | None]
 
 
 # https://datatracker.ietf.org/doc/html/rfc7644#section-3.9
 class ResponseParameters(BaseModel):
     """RFC 7644 section 3.9 parameters to include/exclude fields."""
-    param: list[str]
-    mode: Literal["include", "exclude"] = "include"
+    param: frozenset[AttributeNotation]
+    mode: Literal["include", "exclude"]
 
     @field_validator("param", mode="before")
     @classmethod
-    def to_list(cls, value: Any) -> Any:
+    def to_tuple_set(cls, value: Any) -> Any:
         if isinstance(value, str):
-            return [v.strip() for v in value.lower().split(",") if v.strip()]
+            param_set: set[AttributeNotation] = set[AttributeNotation]()
+            for v in value.lower().split(","):
+                if stripped := v.strip():
+                    attr, _, subattr = stripped.partition(".")
+                    param_set.add((attr, subattr or None))
+            return frozenset(param_set)
         return value
-
-    @classmethod
-    def update_fields(cls, target: IncExDict, additions: IncExDict) -> None:
-        for key, value in additions.items():
-            if value is True or target.get(key) is True:
-                target[key] = True
-            else:
-                children = target.setdefault(key, {})
-                cls.update_fields(children, value)  # ty: ignore[invalid-argument-type]
-
-    @classmethod
-    def delete_fields(cls, target: IncExDict, deletions: IncExDict) -> None:
-        for key, value in deletions.items():
-            if key not in target:
-                continue
-
-            if value is True:
-                del target[key]
-            elif isinstance(value, dict) and isinstance(target[key], dict):
-                cls.delete_fields(target[key], value)  # ty: ignore[invalid-argument-type]
-                if not target[key]:
-                    del target[key]

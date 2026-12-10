@@ -18,6 +18,9 @@ from .resources import (
     Resource,
     User,
 )
+from .response_parameters import (
+    ResponseParameters,
+)
 
 __all__ = [
     "URI",
@@ -28,6 +31,7 @@ __all__ = [
     "Mutability",
     "Required",
     "Resource",
+    "ResponseParameters",
     "Returned",
     "SCIMBaseModel",
     "Uniqueness",
