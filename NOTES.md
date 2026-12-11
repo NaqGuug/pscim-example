@@ -10,6 +10,11 @@
 
 ## Returned characteristic
 
+- Maybe best way to handle is with tree structure?
+    - One by one figure our if this field should be included/excluded
+    or if some child attributes should be included/excluded.
+    - Should be embeded into JSON parser/serialiser
+
 ### Normal dump
 - Always + default
 - So exclude all complex and scalar request and never fields.

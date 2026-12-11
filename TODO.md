@@ -1,11 +1,10 @@
 # TODO
 
-## Schemas attribute
-- Resources build schemas list during model validation or init
-- Editing schemas is not necessary
-
 ## Extensions
 - How to add/remove extensions as inheritance doesn't work?
+    - Probably classmethod
+- During cache buildup collect schemas to list.
+    - During validation check if lists match and return CACHE list
 
 ## Filter
 - Parser a separate module
@@ -14,6 +13,11 @@
 ## Patch
 - Custom message
 - Method to apply patch operations
+
+## Message objects
+- Mainly ListResponse, how do we handle returned characteristics
+    - Probably some class var which set_to_inc_ex will read.
+    - Lambda?
 
 ## Full tests
 - Validation

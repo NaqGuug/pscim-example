@@ -186,6 +186,8 @@ class X509Certificate(ComplexAttribute):
 class User(Resource):
     """User resource"""
 
+    __schema__ = "urn:ietf:params:scim:schemas:core:2.0:User"
+
     user_name: Annotated[
         str | None,
         Required.TRUE,

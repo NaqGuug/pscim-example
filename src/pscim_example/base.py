@@ -101,12 +101,16 @@ class SCIMBaseModel(BaseModel):
             assert isinstance(field_info.validation_alias, str), "Validation alias must be string."
 
             # Get field base type
-            assert get_origin(field_info.annotation) in (Union, UnionType), "Fields must be optional."
-            field_type = get_args(field_info.annotation)[0]
+            # FIXME: This doesn't handle all possbile cases, like nested alias types.
+            # We are just assuming the fields are annotated in certain way.
+            field_type = field_info.annotation
+            if get_origin(field_type) in (Union, UnionType):
+                field_type = get_args(field_type)[0]
             is_multivalued = get_origin(field_type) is list
             base_type = get_args(field_type)[0] if is_multivalued else field_type
             base_type = base_type.__value__ if isinstance(base_type, TypeAliasType) else base_type
             base_type = get_args(base_type)[0] if get_origin(base_type) is Annotated else base_type
+            assert isinstance(base_type, type), "Field base type is not type. Fix me!"
 
             # Field cache
             field_cache[field_info.validation_alias] = FieldCache(

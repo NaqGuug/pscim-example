@@ -1,5 +1,7 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, ClassVar
+
+from pydantic import field_validator
 
 from pscim_example import (
     URI,
@@ -9,6 +11,7 @@ from pscim_example import (
     SCIMBaseModel,
     Uniqueness,
 )
+from pscim_example.base_types import URN
 from pscim_example.resources import ComplexAttribute
 
 
@@ -40,8 +43,13 @@ class Meta(ComplexAttribute):
 class Resource(SCIMBaseModel):
     """Base model for resources"""
 
-    # TODO: Remove
-    schemas: list[URI] | None = None
+    __schema__: ClassVar[URI]
+    """Main schema of the resource"""
+
+    schemas: Annotated[
+        list[URN],
+        Returned.ALWAYS,
+    ]
     """List of schemas"""
 
     id: Annotated[
@@ -58,3 +66,14 @@ class Resource(SCIMBaseModel):
 
     meta: Annotated[Meta | None, Mutability.READ_ONLY] = None
     """A complex attribute containing resource metadata."""
+
+    @field_validator("schemas", mode="after")
+    @classmethod
+    def validate_and_populate_schemas(cls, value: list[URI]) -> list[URI]:
+        # TODO: Inclue extensions.
+        # Probably cache in __pydantic_on_complete__
+        if getattr(cls, "__schema__", None) is None:
+            raise ValueError("Base schema not defined.")
+        if cls.__schema__.lower() not in value:
+            raise ValueError("Base schema missing.")
+        return [cls.__schema__]

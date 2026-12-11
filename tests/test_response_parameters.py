@@ -22,6 +22,7 @@ class ReturnedComplex(ComplexAttribute):
 
 
 class ReturnedNested(Resource):
+    __schema__ = "urn:ietf:params:scim:schemas:test:ReturnedNested"
     always_comp:  Annotated[ReturnedComplex | None, Returned.ALWAYS ] = None
     never_comp:   Annotated[ReturnedComplex | None, Returned.NEVER  ] = None
     request_comp: Annotated[ReturnedComplex | None, Returned.REQUEST] = None
@@ -36,7 +37,8 @@ def returned_resource() -> ReturnedNested:
         "request": True,
         "default": True
     }
-    returned_nested: dict[str, dict[str, bool]] = {
+    returned_nested: dict[str, dict[str, bool] | list[str]] = {
+        "schemas": ["urn:ietf:params:scim:schemas:test:ReturnedNested"],
         "alwaysComp":  returned_complex,
         "neverComp":   returned_complex,
         "requestComp": returned_complex,
@@ -47,6 +49,7 @@ def returned_resource() -> ReturnedNested:
 
 def test_default(returned_resource: ReturnedNested) -> None:
     assert returned_resource.model_dump() == {
+        "schemas": ["urn:ietf:params:scim:schemas:test:ReturnedNested"],
         "alwaysComp":  {"always": True, "default": True},
         "defaultComp": {"always": True, "default": True},
     }
@@ -61,6 +64,7 @@ def test_include(returned_resource: ReturnedNested) -> None:
             mode="include"
         )
     ) == {
+        "schemas": ["urn:ietf:params:scim:schemas:test:ReturnedNested"],
         "alwaysComp":  {"always": True, "default": True},
         "requestComp": {"always": True, "default": True},
     }
@@ -73,6 +77,7 @@ def test_exclude(returned_resource: ReturnedNested) -> None:
             mode="exclude"
         )
     ) == {
+        "schemas": ["urn:ietf:params:scim:schemas:test:ReturnedNested"],
         "alwaysComp":  {"always": True, "default": True},
     }
 
@@ -88,6 +93,7 @@ def test_include_nested(returned_resource: ReturnedNested) -> None:
             mode="include"
         )
     ) == {
+        "schemas": ["urn:ietf:params:scim:schemas:test:ReturnedNested"],
         "alwaysComp":  {"always": True, "default": True, "request": True},
         "requestComp": {"always": True, "default": True, "request": True},
     }
@@ -100,6 +106,7 @@ def test_exclude_nested(returned_resource: ReturnedNested) -> None:
             mode="exclude"
         )
     ) == {
+        "schemas": ["urn:ietf:params:scim:schemas:test:ReturnedNested"],
         "alwaysComp":  {"always": True},
         "defaultComp": {"always": True},
     }
@@ -116,8 +123,8 @@ def test_user_include(benchmark: BenchmarkFixture) -> None:
             )
     )
 
-    # TODO: Schemas
     assert user_dump == {
+        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
         "id": "2819c223-7f76-453a-919d-413861904646",
         "userName": "bjensen@example.com",
         "displayName": "BabsJensen",
@@ -135,8 +142,6 @@ def test_user_include(benchmark: BenchmarkFixture) -> None:
 def test_user_exclude(benchmark: BenchmarkFixture) -> None:
     """Test basic including fields"""
     user: User = User.model_validate(FULL_USER)
-    user_base: dict[str, Any] = user.model_dump(scim_direction=None)
-    print(user_base)
     user_dump: dict[str, Any] = benchmark(
             user.model_dump,
             response_parameters=ResponseParameters(
@@ -145,8 +150,8 @@ def test_user_exclude(benchmark: BenchmarkFixture) -> None:
             )
     )
 
-    # TODO: Schemas
     assert user_dump == {
+        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
         "id": "2819c223-7f76-453a-919d-413861904646",
         "externalId": "701984",
         "nickName": "Babs",

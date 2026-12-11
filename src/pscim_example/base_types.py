@@ -1,7 +1,7 @@
 import re
 from typing import Annotated
 
-from pydantic import Field
+from pydantic import Field, StringConstraints
 
 # https://jmrware.com/articles/2009/uri_regexp/URI_regex.html
 re_python_rfc3986_URI_reference = re.compile(
@@ -95,3 +95,9 @@ re_python_rfc3986_URI_reference = re.compile(
 )
 
 type URI = Annotated[str, Field(pattern=re_python_rfc3986_URI_reference)]
+type URN = Annotated[
+    str,
+    # TODO: Simpler regex
+    Field(pattern=re_python_rfc3986_URI_reference),
+    StringConstraints(to_lower=True)
+]
