@@ -12,10 +12,10 @@ from pscim_example import (
     Uniqueness,
 )
 from pscim_example.base_types import URN
-from pscim_example.resources import ComplexAttribute
+from pscim_example.resources import Complex
 
 
-class Meta(ComplexAttribute):
+class Meta(Complex):
     resource_type: Annotated[
         str | None,
         CaseExact.TRUE,

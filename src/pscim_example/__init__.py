@@ -13,7 +13,7 @@ from .characteristics import (
     Uniqueness,
 )
 from .resources import (
-    ComplexAttribute,
+    Complex,
     Meta,
     Resource,
     User,
@@ -25,7 +25,7 @@ from .response_parameters import (
 __all__ = [
     "URI",
     "CaseExact",
-    "ComplexAttribute",
+    "Complex",
     "ExchangeDirection",
     "Meta",
     "Mutability",

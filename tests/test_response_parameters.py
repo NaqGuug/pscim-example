@@ -4,7 +4,7 @@ import pytest
 from pytest_benchmark.fixture import BenchmarkFixture
 
 from pscim_example import (
-    ComplexAttribute,
+    Complex,
     Resource,
     ResponseParameters,
     Returned,
@@ -14,7 +14,7 @@ from pscim_example import (
 from .fixtures import FULL_USER
 
 
-class ReturnedComplex(ComplexAttribute):
+class ReturnedComplex(Complex):
     always:  Annotated[bool | None, Returned.ALWAYS ] = None
     never:   Annotated[bool | None, Returned.NEVER  ] = None
     request: Annotated[bool | None, Returned.REQUEST] = None

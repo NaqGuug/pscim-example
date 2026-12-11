@@ -9,10 +9,10 @@ from pscim_example import (
     Returned,
     Uniqueness,
 )
-from pscim_example.resources import ComplexAttribute, Resource
+from pscim_example.resources import Complex, Resource
 
 
-class Name(ComplexAttribute):
+class Name(Complex):
     formatted: str | None = None
     """The full name, including all middle names, titles, and suffixes as appropriate, formatted for display"""
 
@@ -32,7 +32,7 @@ class Name(ComplexAttribute):
     """The honorific suffix(es) of the User, or suffix in most Western languages"""
 
 
-class Email(ComplexAttribute):
+class Email(Complex):
     value: str | None = None
     """Email addresses for the user."""
 
@@ -46,7 +46,7 @@ class Email(ComplexAttribute):
     """A Boolean value indicating the 'primary' or preferred attribute value for this attribute."""
 
 
-class PhoneNumber(ComplexAttribute):
+class PhoneNumber(Complex):
     value: str | None = None
     """Phone number of the User."""
 
@@ -60,7 +60,7 @@ class PhoneNumber(ComplexAttribute):
     """A Boolean value indicating the 'primary' or preferred attribute value for this attribute."""
 
 
-class Ims(ComplexAttribute):
+class Ims(Complex):
     value: str | None = None
     """Instant messaging address for the User."""
 
@@ -74,7 +74,7 @@ class Ims(ComplexAttribute):
     """A Boolean value indicating the 'primary' or preferred attribute value for this attribute."""
 
 
-class Photo(ComplexAttribute):
+class Photo(Complex):
     value: URI | None = None
     """URL of a photo of the User."""
 
@@ -88,7 +88,7 @@ class Photo(ComplexAttribute):
     """A Boolean value indicating the 'primary' or preferred attribute value for this attribute."""
 
 
-class Address(ComplexAttribute):
+class Address(Complex):
     formatted: str | None = None
     """The full mailing address, formatted for display or use with a mailing label."""
 
@@ -115,7 +115,7 @@ class Address(ComplexAttribute):
     """A Boolean value indicating the 'primary' or preferred attribute value for this attribute."""
 
 
-class Group(ComplexAttribute):
+class Group(Complex):
     value: Annotated[
         str | None,
         Mutability.READ_ONLY
@@ -141,7 +141,7 @@ class Group(ComplexAttribute):
     """The URI of the corresponding 'Group' resource to which the user belongs."""
 
 
-class Entitlement(ComplexAttribute):
+class Entitlement(Complex):
     value: str | None = None
     """The value of an entitlement."""
 
@@ -155,7 +155,7 @@ class Entitlement(ComplexAttribute):
     """A Boolean value indicating the 'primary' or preferred attribute value for this attribute."""
 
 
-class Role(ComplexAttribute):
+class Role(Complex):
     value: str | None = None
     """The value of a role."""
 
@@ -169,7 +169,7 @@ class Role(ComplexAttribute):
     """A Boolean value indicating the 'primary' or preferred attribute value for this attribute."""
 
 
-class X509Certificate(ComplexAttribute):
+class X509Certificate(Complex):
     value: Base64Bytes | None = None
     """The value of an X.509 certificate."""
 

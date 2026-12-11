@@ -1,9 +1,9 @@
-from .attributes import ComplexAttribute
+from .attributes import Complex
 from .resource import Meta, Resource
 from .user import User
 
 __all__ = [
-    "ComplexAttribute",
+    "Complex",
     "Meta",
     "Resource",
     "User",
