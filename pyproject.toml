@@ -19,6 +19,8 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.2.0",
     "pytest-benchmark[histogram]>=5.3.1",
+    "ruff>=0.17.7",
+    "ty>=1.4.0",
 ]
 
 [tool.pytest]
