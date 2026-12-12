@@ -106,7 +106,7 @@ class SCIMBaseModel(BaseModel):
             field_type = field_info.annotation
             if get_origin(field_type) in (Union, UnionType):
                 field_type = get_args(field_type)[0]
-            is_multivalued = get_origin(field_type) is list
+            is_multivalued = get_origin(field_type) in (list, tuple, set, frozenset)
             base_type = get_args(field_type)[0] if is_multivalued else field_type
             base_type = base_type.__value__ if isinstance(base_type, TypeAliasType) else base_type
             base_type = get_args(base_type)[0] if get_origin(base_type) is Annotated else base_type

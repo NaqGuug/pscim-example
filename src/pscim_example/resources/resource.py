@@ -1,18 +1,17 @@
 from datetime import datetime
-from typing import Annotated, ClassVar
-
-from pydantic import field_validator
+from typing import Annotated
 
 from pscim_example import (
     URI,
+    URN,
     CaseExact,
     Mutability,
     Returned,
-    SCIMBaseModel,
     Uniqueness,
 )
-from pscim_example.base_types import URN
-from pscim_example.resources import Complex
+from pscim_example.resources import Complex, Extension
+
+from .attributes import SCIMObjectBase
 
 
 class Meta(Complex):
@@ -40,17 +39,9 @@ class Meta(Complex):
     """The version of the resource being returned."""
 
 
-class Resource(SCIMBaseModel):
+class Resource(SCIMObjectBase):
     """Base model for resources"""
-
-    __schema__: ClassVar[URI]
-    """Main schema of the resource"""
-
-    schemas: Annotated[
-        list[URN],
-        Returned.ALWAYS,
-    ]
-    """List of schemas"""
+    # TODO: __class_getitem__
 
     id: Annotated[
         str | None,
@@ -67,13 +58,17 @@ class Resource(SCIMBaseModel):
     meta: Annotated[Meta | None, Mutability.READ_ONLY] = None
     """A complex attribute containing resource metadata."""
 
-    @field_validator("schemas", mode="after")
     @classmethod
-    def validate_and_populate_schemas(cls, value: list[URI]) -> list[URI]:
-        # TODO: Inclue extensions.
-        # Probably cache in __pydantic_on_complete__
+    def __pydantic_init_subclass__(cls, **_kwargs) -> None:
         if getattr(cls, "__schema__", None) is None:
             raise ValueError("Base schema not defined.")
-        if cls.__schema__.lower() not in value:
-            raise ValueError("Base schema missing.")
-        return [cls.__schema__]
+
+        schemas: set[URN] = {
+            fc.base_type.__schema__
+            for fc in cls._field_cache.values()
+            if issubclass(fc.base_type, Extension)
+        }
+        schemas.add(cls.__schema__)
+
+        cls._schemas = frozenset(schemas)
+        cls._schemas_lower = frozenset(s.lower() for s in schemas)

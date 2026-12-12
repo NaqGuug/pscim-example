@@ -3,6 +3,7 @@ from .base import (
 )
 from .base_types import (
     URI,
+    URN,
 )
 from .characteristics import (
     CaseExact,
@@ -14,6 +15,8 @@ from .characteristics import (
 )
 from .resources import (
     Complex,
+    Extension,
+    Message,
     Meta,
     Resource,
     User,
@@ -24,9 +27,12 @@ from .response_parameters import (
 
 __all__ = [
     "URI",
+    "URN",
     "CaseExact",
     "Complex",
     "ExchangeDirection",
+    "Extension",
+    "Message",
     "Meta",
     "Mutability",
     "Required",
