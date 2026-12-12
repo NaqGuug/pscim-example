@@ -1,10 +1,14 @@
 # TODO
 
+## MISC
+- URN Regex
+- Email regex
+
 ## Extensions
-- How to add/remove extensions as inheritance doesn't work?
-    - Probably classmethod
-- During cache buildup collect schemas to list.
-    - During validation check if lists match and return CACHE list
+- __class_getitem__ cache classes
+- __getitem__ for accessing extensions
+- EnterpriseUser
+- ResponseParameters
 
 ## Filter
 - Parser a separate module
@@ -15,12 +19,24 @@
 - Method to apply patch operations
 
 ## Message objects
+- Patch
+- Error
 - Mainly ListResponse, how do we handle returned characteristics
     - Probably some class var which set_to_inc_ex will read.
     - Lambda?
 
 ## Full tests
+- Extensions
+    - Create mandatory and optional extensions
+    - Test success
+    - Test type errors (wrong classes and unions)
+    - Test requirement
+    - ResponseParameters
+    - Full user (EnterpriseUser)
 - Validation
+    - Wrong schemas
+    - Extra fields
+- URN
 - Dump
 - CRUD
 - Patch

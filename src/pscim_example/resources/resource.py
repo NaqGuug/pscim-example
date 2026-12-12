@@ -1,11 +1,23 @@
 from datetime import datetime
-from typing import Annotated
+from types import UnionType
+from typing import (
+    Annotated,
+    Any,
+    Self,
+    Union,
+    get_args,
+    get_origin,
+)
+
+from pydantic import Field, create_model
+from typing_extensions import TypeForm
 
 from pscim_example import (
     URI,
     URN,
     CaseExact,
     Mutability,
+    Required,
     Returned,
     Uniqueness,
 )
@@ -41,7 +53,6 @@ class Meta(Complex):
 
 class Resource(SCIMObjectBase):
     """Base model for resources"""
-    # TODO: __class_getitem__
 
     id: Annotated[
         str | None,
@@ -72,3 +83,54 @@ class Resource(SCIMObjectBase):
 
         cls._schemas = frozenset(schemas)
         cls._schemas_lower = frozenset(s.lower() for s in schemas)
+
+    @classmethod
+    def __class_getitem__(
+        cls, typevar_values: TypeForm[Extension | None] | tuple[TypeForm[Extension | None], ...]
+    ) -> type[Self]:
+        extensions = (
+            (typevar_values,)
+            if not isinstance(typevar_values, tuple)
+            else typevar_values
+        )
+        fields: dict[str, Any] = {}
+        class_name: str = cls.__name__
+
+        for extension in extensions:
+            is_required: bool = True
+            if get_origin(extension) in (Union, UnionType):
+                extension, *metadata = get_args(extension)
+                if metadata != [type(None)]:
+                    raise TypeError("Extension can only be unioned with None")
+                is_required = False
+
+            if not (
+                isinstance(extension, type)
+                and issubclass(extension, Extension)
+            ):
+                raise TypeError(f"{extension} is not an extension.")
+
+            extension_optional: Any = extension | None
+            extension_annotation: Any = (
+                Annotated[extension_optional, Required.TRUE]
+                if is_required
+                else extension_optional
+            )
+
+            fields[extension.__schema__.lower()] = (
+                extension_annotation,
+                Field(
+                    default=None,
+                    alias=extension.__schema__.lower(),
+                )
+            )
+
+            class_name += "_" + extension.__name__
+
+        extended_class = create_model(
+            class_name,
+            __base__=cls,
+            **fields
+        )
+
+        return extended_class
