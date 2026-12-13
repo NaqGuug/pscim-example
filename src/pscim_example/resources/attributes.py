@@ -45,5 +45,7 @@ class SCIMObjectBase(SCIMBaseModel):
     @classmethod
     def validate_and_populate_schemas(cls, value: frozenset[URN]) -> frozenset[URN]:
         if value != cls._schemas_lower:
-            raise ValueError("Invalid schemas.")
+            missing = cls._schemas_lower - value
+            extra = value - cls._schemas_lower
+            raise ValueError(f"Missing schemas: {missing}, extra schemas: {extra}")
         return cls._schemas
