@@ -1,7 +1,6 @@
 # TODO
 
 ## Extensions
-- __getitem__ for accessing extensions
 - EnterpriseUser
 - ResponseParameters
 

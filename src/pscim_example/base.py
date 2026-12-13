@@ -10,7 +10,7 @@ from typing import (
     TypeAliasType,
     Union,
     get_args,
-    get_origin,
+    get_origin, final,
 )
 
 from pydantic import (
@@ -168,6 +168,87 @@ class SCIMBaseModel(BaseModel):
             never=frozenset(never_res),
             request=frozenset(request_res)
         )
+
+    def __getitem__(self, key: str) -> Any:
+        key_lower = key.lower()
+        if key_lower in self._field_cache:
+            return getattr(self, self._field_cache[key_lower].field_name)
+
+        extension, _, field = key_lower.rpartition(":")
+        attr, _, subattr = field.partition(".")
+
+        value: Any = self
+        if extension:
+            value = getattr(self, extension)
+
+        if attr not in value._field_cache:
+            raise KeyError(f"Invalid key: '{attr}'")
+        value = getattr(value, value._field_cache[attr].field_name)
+
+        if subattr:
+            if not issubclass(type(value), SCIMBaseModel):
+                raise KeyError(f"'{attr}' is not complex")
+            value = getattr(value, value._field_cache[subattr].field_name)
+
+        return value
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        key_lower = key.lower()
+        obj: SCIMBaseModel = self
+        final_attr: str
+
+        if key_lower in self._field_cache:
+            final_attr = key_lower
+        else:
+            extension, _, field = key_lower.rpartition(":")
+            attr, _, subattr = field.partition(".")
+            final_attr = attr
+
+            if extension:
+                obj = getattr(self, extension)
+            if subattr:
+                if attr not in obj._field_cache:
+                    raise KeyError(f"Invalid key: '{attr}'")
+                obj = getattr(obj, obj._field_cache[attr].field_name)
+                final_attr = subattr
+
+            if not issubclass(type(obj), SCIMBaseModel):
+                raise KeyError(f"'{attr}' is not complex")
+            elif final_attr not in obj._field_cache:
+                raise KeyError(f"Invalid key: '{final_attr}'")
+
+        cache = obj._field_cache[final_attr]
+        if type(value) is not cache.base_type:
+            raise ValueError(f"Expected value of type {cache.base_type}")
+
+        setattr(obj, cache.field_name, value)
+
+    def __delitem__(self, key: str) -> None:
+        key_lower = key.lower()
+        obj: SCIMBaseModel = self
+        final_attr: str
+
+        if key_lower in self._field_cache:
+            final_attr = key_lower
+        else:
+            extension, _, field = key_lower.rpartition(":")
+            attr, _, subattr = field.partition(".")
+            final_attr = attr
+
+            if extension:
+                obj = getattr(self, extension)
+            if subattr:
+                if attr not in obj._field_cache:
+                    raise KeyError(f"Invalid key: '{attr}'")
+                obj = getattr(obj, obj._field_cache[attr].field_name)
+                final_attr = subattr
+
+            if not issubclass(type(obj), SCIMBaseModel):
+                raise KeyError(f"'{attr}' is not complex")
+            elif final_attr not in obj._field_cache:
+                raise KeyError(f"Invalid key: '{final_attr}'")
+
+        setattr(obj, obj._field_cache[final_attr].field_name, None)
 
     @classmethod
     def _response_params_to_inc_ex(

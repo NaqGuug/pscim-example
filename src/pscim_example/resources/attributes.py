@@ -19,7 +19,7 @@ class Extension(SCIMBaseModel):
 
     @classmethod
     def __pydantic_init_subclass__(cls, **_kwargs) -> None:
-        if getattr(cls, "__schema__", None) is None:
+        if not hasattr(cls, "__schema__"):
             raise ValueError("Base schema not defined.")
 
 
