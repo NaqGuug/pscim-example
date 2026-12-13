@@ -47,11 +47,7 @@ My tests are not good enough, need bigger json to see actual difference
     - Responses: +180us
     - Others land in error marginal
 
-
 - Email validation
-    - TODO: Update
-    - Using `EmailStr` adds 75 microseconds
+    - TLDR: `EmailStr` is slow, simple regex can work
     - https://regex101.com/r/3uvtNl/1
     - https://www.geeksforgeeks.org/javascript/how-to-validate-email-address-using-regexp-in-javascript/
-        - Invalid, extra backslash
-    - https://stackoverflow.com/questions/20771794/mailrfc822address-regex

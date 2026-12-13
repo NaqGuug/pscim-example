@@ -33,7 +33,8 @@ class Name(Complex):
 
 
 class Email(Complex):
-    value: str | None = None
+    # NOTE: This email pattern doesn't fulfill entire email RFC syntax rules
+    value: str | None = Field(None, pattern="^[a-zA-Z0-9._%+-]{1,64}@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$")
     """Email addresses for the user."""
 
     display: str | None = None
