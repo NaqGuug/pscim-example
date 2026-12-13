@@ -169,6 +169,56 @@ class SCIMBaseModel(BaseModel):
             request=frozenset(request_res)
         )
 
+    @classmethod
+    def _response_params_to_inc_ex(
+        cls,
+        response_parameters: ResponseParameters | None
+    ) -> tuple[IncExDict | None, IncExDict | None]:
+        def _set_to_inc_ex(inc_ex_set: frozenset[AttributeNotation]) -> IncExDict:
+            inc_ex_filter: IncExDict = {}
+            for field, sub_field in inc_ex_set:
+                if field not in cls._field_cache:
+                    raise ValueError(f"Field '{field}' doesn't exist.")
+
+                field_cache = cls._field_cache[field]
+                field_name = field_cache.field_name
+                field_type = field_cache.base_type
+                is_multivalued = field_cache.is_multivalued
+
+                if not sub_field:
+                    inc_ex_filter[field_name] = True
+                elif inc_ex_filter.get(field_name) is not True:
+                    if not issubclass(field_type, SCIMBaseModel):
+                        raise ValueError(f"Field '{field}' is not complex attribute.")
+                    elif sub_field not in field_type._field_cache:
+                        raise ValueError(f"Sub-field '{sub_field}' doesn't exist in '{field}'")
+                    sub_field_cache = field_type._field_cache[sub_field]
+                    sub_filter = inc_ex_filter.setdefault(field_name, {})
+                    if is_multivalued:
+                        sub_filter = sub_filter.setdefault("__all__", {})  # ty: ignore[missing-union-attribute]
+                    sub_filter[sub_field_cache.field_name] = True  # ty: ignore[invalid-assignment]
+
+            return inc_ex_filter
+
+        include_incex: IncExDict | None = None
+        exclude_incex: IncExDict | None = None
+        response_cache = cls._response_parameters_cache
+
+        # TODO: Extensions
+        if response_parameters is None:
+            exclude_incex = _set_to_inc_ex(response_cache.never | response_cache.request)
+        elif response_parameters.mode == "include":
+            include_incex = _set_to_inc_ex((response_parameters.param - response_cache.never) | response_cache.always)
+            exclude_incex = _set_to_inc_ex(
+                response_cache.never | (response_cache.request - response_parameters.param)
+            )
+        elif response_parameters.mode == "exclude":
+            exclude_incex = _set_to_inc_ex(
+                (response_cache.never | response_cache.request | response_parameters.param) - response_cache.always
+            )
+
+        return include_incex, exclude_incex
+
     @model_validator(mode="before")
     @classmethod
     def validate_characteristics(cls, data: Any, info: ValidationInfo) -> Any:
@@ -234,56 +284,6 @@ class SCIMBaseModel(BaseModel):
                     raise ValueError(f"Field '{serialisation_alias}' is required.")
 
         return serialised
-
-    @classmethod
-    def _response_params_to_inc_ex(
-        cls,
-        response_parameters: ResponseParameters | None
-    ) -> tuple[IncExDict | None, IncExDict | None]:
-        def _set_to_inc_ex(inc_ex_set: frozenset[AttributeNotation]) -> IncExDict:
-            inc_ex_filter: IncExDict = {}
-            for field, sub_field in inc_ex_set:
-                if field not in cls._field_cache:
-                    raise ValueError(f"Field '{field}' doesn't exist.")
-
-                field_cache = cls._field_cache[field]
-                field_name = field_cache.field_name
-                field_type = field_cache.base_type
-                is_multivalued = field_cache.is_multivalued
-
-                if not sub_field:
-                    inc_ex_filter[field_name] = True
-                elif inc_ex_filter.get(field_name) is not True:
-                    if not issubclass(field_type, SCIMBaseModel):
-                        raise ValueError(f"Field '{field}' is not complex attribute.")
-                    elif sub_field not in field_type._field_cache:
-                        raise ValueError(f"Sub-field '{sub_field}' doesn't exist in '{field}'")
-                    sub_field_cache = field_type._field_cache[sub_field]
-                    sub_filter = inc_ex_filter.setdefault(field_name, {})
-                    if is_multivalued:
-                        sub_filter = sub_filter.setdefault("__all__", {})  # ty: ignore[missing-union-attribute]
-                    sub_filter[sub_field_cache.field_name] = True  # ty: ignore[invalid-assignment]
-
-            return inc_ex_filter
-
-        include_incex: IncExDict | None = None
-        exclude_incex: IncExDict | None = None
-        response_cache = cls._response_parameters_cache
-
-        # TODO: Extensions
-        if response_parameters is None:
-            exclude_incex = _set_to_inc_ex(response_cache.never | response_cache.request)
-        elif response_parameters.mode == "include":
-            include_incex = _set_to_inc_ex((response_parameters.param - response_cache.never) | response_cache.always)
-            exclude_incex = _set_to_inc_ex(
-                response_cache.never | (response_cache.request - response_parameters.param)
-            )
-        elif response_parameters.mode == "exclude":
-            exclude_incex = _set_to_inc_ex(
-                (response_cache.never | response_cache.request | response_parameters.param) - response_cache.always
-            )
-
-        return include_incex, exclude_incex
 
     def model_dump(
         self,
