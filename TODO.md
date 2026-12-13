@@ -1,7 +1,6 @@
 # TODO
 
 ## MISC
-- URN Regex
 - Email regex
 
 ## Extensions

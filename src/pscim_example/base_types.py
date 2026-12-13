@@ -94,10 +94,12 @@ re_python_rfc3986_URI_reference = re.compile(
     re.VERBOSE,
 )
 
+# https://regex101.com/r/ddkvjd
+re_python_rfc2141_URN_syntax = re.compile(r"urn:[A-Za-z0-9][A-Za-z0-9-]{0,31}:([A-Za-z0-9()+,\-.:=@;$_!*']|%[0-9A-Fa-f]{2})+")
+
 type URI = Annotated[str, Field(pattern=re_python_rfc3986_URI_reference)]
 type URN = Annotated[
     str,
-    # TODO: Simpler regex
-    Field(pattern=re_python_rfc3986_URI_reference),
+    Field(pattern=re_python_rfc2141_URN_syntax),
     StringConstraints(to_lower=True)
 ]

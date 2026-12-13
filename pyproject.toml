@@ -26,5 +26,6 @@ dev = [
 [tool.pytest]
 addopts = [
   "--benchmark-sort=mean",
-  "--benchmark-columns=mean,stddev,median,iqr"
+  "--benchmark-columns=mean,stddev,median,iqr",
+  "--benchmark-disable",
 ]
