@@ -30,7 +30,16 @@
 - Validation
     - Wrong schemas
     - Extra fields
-- URN
+- __getitem__, __setitem__, __delitem__
+    - Plain extension
+    - Plain attr
+    - Attr + subattr
+    - Extension + attr + subattr
+    - Invalid extension
+    - Invalid attr
+    - Invalid subattr
+    - Attr not subattr
+    - Invalid value
 - Dump
 - CRUD
 - Patch
@@ -42,8 +51,3 @@
 ## Canonical values???
 - Canonical values are only suggestions, so enums alone can't work
 - It's service provider's choice to restrict it or not 
-
-## Custom __getitem__, alias
-- __setitem__, delitem???
-- Plus extensions, base schema -> create_model
-- Is this necessary?

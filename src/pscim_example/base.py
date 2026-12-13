@@ -10,7 +10,7 @@ from typing import (
     TypeAliasType,
     Union,
     get_args,
-    get_origin, final,
+    get_origin,
 )
 
 from pydantic import (

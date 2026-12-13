@@ -100,6 +100,21 @@ class Resource(SCIMObjectBase):
 
         cls._extended_classes = {}
 
+    def __getitem__(self, key: str | type[Extension]) -> Any:
+        if isinstance(key, str):
+            return super().__getitem__(key)
+        return super().__getitem__(key.__schema__)
+
+    def __setitem__(self, key: str | type[Extension], value: Any) -> None:
+        if isinstance(key, str):
+            return super().__setitem__(key, value)
+        return super().__setitem__(key.__schema__, value)
+
+    def __delitem__(self, key: str | type[Extension]) -> None:
+        if isinstance(key, str):
+            return super().__delitem__(key)
+        return super().__delitem__(key.__schema__)
+
     @classmethod
     def __class_getitem__(
         cls, typevar_values: TypeForm[ExtensionType] | tuple[TypeForm[ExtensionType], ...]
