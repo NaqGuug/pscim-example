@@ -1,10 +1,6 @@
 # TODO
 
-## MISC
-- Email regex
-
 ## Extensions
-- __class_getitem__ cache classes
 - __getitem__ for accessing extensions
 - EnterpriseUser
 - ResponseParameters

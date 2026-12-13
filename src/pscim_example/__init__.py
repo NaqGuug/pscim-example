@@ -16,6 +16,7 @@ from .characteristics import (
 from .resources import (
     Complex,
     Extension,
+    Mandatory,
     Message,
     Meta,
     Resource,
@@ -32,6 +33,7 @@ __all__ = [
     "Complex",
     "ExchangeDirection",
     "Extension",
+    "Mandatory",
     "Message",
     "Meta",
     "Mutability",

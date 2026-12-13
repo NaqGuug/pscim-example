@@ -1,6 +1,6 @@
 from typing import Annotated, ClassVar
 
-from pydantic import field_validator
+from pydantic import field_serializer, field_validator
 
 from pscim_example import Returned
 from pscim_example.base import SCIMBaseModel
@@ -49,3 +49,7 @@ class SCIMObjectBase(SCIMBaseModel):
             extra = value - cls._schemas_lower
             raise ValueError(f"Missing schemas: {missing}, extra schemas: {extra}")
         return cls._schemas
+
+    @field_serializer("schemas", when_used="json")
+    def sort_schemas(self, value: frozenset[str]) -> list[str]:
+        return sorted(value)

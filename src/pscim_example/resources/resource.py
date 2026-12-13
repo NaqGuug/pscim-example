@@ -1,10 +1,9 @@
 from datetime import datetime
-from types import UnionType
 from typing import (
     Annotated,
     Any,
+    ClassVar,
     Self,
-    Union,
     get_args,
     get_origin,
 )
@@ -24,6 +23,13 @@ from pscim_example import (
 from pscim_example.resources import Complex, Extension
 
 from .attributes import SCIMObjectBase
+
+
+class Mandatory[T: Extension]:
+    """Wrapper for marking extensions mandatory."""
+
+
+type ExtensionType = Mandatory[Extension] | Extension
 
 
 class Meta(Complex):
@@ -53,6 +59,14 @@ class Meta(Complex):
 
 class Resource(SCIMObjectBase):
     """Base model for resources"""
+
+    _extended_classes: ClassVar[
+        dict[
+            frozenset[TypeForm[ExtensionType]],
+            type[Self]
+        ]
+    ]
+    """Cache for extended classes"""
 
     id: Annotated[
         str | None,
@@ -84,25 +98,33 @@ class Resource(SCIMObjectBase):
         cls._schemas = frozenset(schemas)
         cls._schemas_lower = frozenset(s.lower() for s in schemas)
 
+        cls._extended_classes = {}
+
     @classmethod
     def __class_getitem__(
-        cls, typevar_values: TypeForm[Extension | None] | tuple[TypeForm[Extension | None], ...]
+        cls, typevar_values: TypeForm[ExtensionType] | tuple[TypeForm[ExtensionType], ...]
     ) -> type[Self]:
         extensions = (
             (typevar_values,)
             if not isinstance(typevar_values, tuple)
             else typevar_values
         )
+
+        # Cache lookup
+        cache_key = frozenset(extensions)
+        ext_cached = cls._extended_classes.get(cache_key)
+        if ext_cached is not None:
+            return ext_cached
+
+        # Create new model
         fields: dict[str, Any] = {}
         class_name: str = cls.__name__
 
         for extension in extensions:
-            is_required: bool = True
-            if get_origin(extension) in (Union, UnionType):
-                extension, *metadata = get_args(extension)
-                if metadata != [type(None)]:
-                    raise TypeError("Extension can only be unioned with None")
-                is_required = False
+            is_required: bool = False
+            if get_origin(extension) is Mandatory:
+                extension = get_args(extension)[0]
+                is_required = True
 
             if not (
                 isinstance(extension, type)
@@ -126,11 +148,14 @@ class Resource(SCIMObjectBase):
             )
 
             class_name += "_" + extension.__name__
+            if is_required:
+                class_name += "Req"
 
         extended_class = create_model(
             class_name,
             __base__=cls,
             **fields
         )
+        cls._extended_classes[cache_key] = extended_class
 
         return extended_class
