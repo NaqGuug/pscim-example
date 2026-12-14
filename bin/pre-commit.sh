@@ -1,5 +1,7 @@
 #!/bin/sh
 
-uv run ruff
-uv run ty
+set -e
+
+uv run ruff check
+uv run ty check
 uv run pytest
