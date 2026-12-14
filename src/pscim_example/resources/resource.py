@@ -158,7 +158,8 @@ class Resource(SCIMObjectBase):
                 extension_annotation,
                 Field(
                     default=None,
-                    alias=extension.__schema__.lower(),
+                    validation_alias=extension.__schema__.lower(),
+                    serialization_alias=extension.__schema__
                 )
             )
 

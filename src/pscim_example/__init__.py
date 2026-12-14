@@ -15,6 +15,7 @@ from .characteristics import (
 )
 from .resources import (
     Complex,
+    EnterpriseUser,
     Extension,
     Mandatory,
     Message,
@@ -31,6 +32,7 @@ __all__ = [
     "URN",
     "CaseExact",
     "Complex",
+    "EnterpriseUser",
     "ExchangeDirection",
     "Extension",
     "Mandatory",
