@@ -62,7 +62,7 @@ def test_full_user_validation_json(benchmark: BenchmarkFixture, direction: Excha
 ])
 def test_enterprise_user_validation_json(benchmark: BenchmarkFixture, direction: ExchangeDirection) -> None:
     """Test enterprise user from RFC 7643 section 8.3 gets validated (json)."""
-    full_user_object: User[EnterpriseUser] = benchmark(
+    full_user_object: User = benchmark(
         User[EnterpriseUser].model_validate_json,
         ENTERPRISE_USER_JSON,
         scim_direction=direction

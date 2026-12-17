@@ -1,10 +1,6 @@
 # TODO
 
-## MISC
-- Resource[Extension] is not a valid type
-
 ## Extensions
-- EnterpriseUser
 - ResponseParameters
 
 ## Filter
@@ -29,7 +25,6 @@
     - Test type errors (wrong classes and unions)
     - Test requirement
     - ResponseParameters
-    - Full user (EnterpriseUser)
 - Validation
     - Wrong schemas
     - Extra fields

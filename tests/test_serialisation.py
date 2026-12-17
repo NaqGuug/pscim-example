@@ -74,7 +74,7 @@ def test_full_user_dump_json(benchmark: BenchmarkFixture, direction: ExchangeDir
 def test_enterprise_user_dump(benchmark: BenchmarkFixture, direction: ExchangeDirection) -> None:
     """Test enterprise user from RFC 7643 section 8.3 gets dumped (python)."""
     # NOTE: This test depends on correct user validation
-    full_user_object: User[EnterpriseUser] = User[EnterpriseUser].model_validate_json(ENTERPRISE_USER_JSON)
+    full_user_object: User = User[EnterpriseUser].model_validate_json(ENTERPRISE_USER_JSON)
     dump: dict[str, Any] = benchmark(full_user_object.model_dump, scim_direction=direction)
 
     # Check normal attributes

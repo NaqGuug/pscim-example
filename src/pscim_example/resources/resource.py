@@ -57,6 +57,7 @@ class Meta(Complex):
     """The version of the resource being returned."""
 
 
+# TODO: Resource[Extension] is not a valid type. Support it
 class Resource(SCIMObjectBase):
     """Base model for resources"""
 
