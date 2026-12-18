@@ -1,3 +1,4 @@
+from collections.abc import Set as AbstractSet
 from typing import Any, Literal
 
 from pydantic import (
@@ -7,23 +8,42 @@ from pydantic import (
 
 type IncExDict = dict[str, Literal[True] | "IncExDict"]
 # TODO: Named tuple
-type AttributeNotation = tuple[str, str | None]
+type AttributeNotation = tuple[str, str | None, str | None]
 
 
 # https://datatracker.ietf.org/doc/html/rfc7644#section-3.9
 class ResponseParameters(BaseModel):
     """RFC 7644 section 3.9 parameters to include/exclude fields."""
-    param: frozenset[AttributeNotation]
+    params: list[str]
     mode: Literal["include", "exclude"]
 
-    @field_validator("param", mode="before")
+    @field_validator("params", mode="before")
     @classmethod
-    def to_tuple_set(cls, value: Any) -> Any:
+    def to_list(cls, value: Any) -> Any:
         if isinstance(value, str):
-            param_set: set[AttributeNotation] = set[AttributeNotation]()
-            for v in value.lower().split(","):
-                if stripped := v.strip():
-                    attr, _, subattr = stripped.partition(".")
-                    param_set.add((attr, subattr or None))
-            return frozenset(param_set)
+            return [v.strip() for v in value.lower().split(",") if v.strip()]
         return value
+
+    def to_attribute_set(
+        self,
+        direct_attributes: AbstractSet[str],
+        ignore_schema: str | None = None
+    ) -> frozenset[AttributeNotation]:
+        param_set: set[AttributeNotation] = set[AttributeNotation]()
+        for param in self.params:
+            if param in direct_attributes:
+                param_set.add((param, None, None))
+                continue
+
+            extension, _, field = param.rpartition(":")
+            attr, _, subattr = field.partition(".")
+            extension = extension if extension != ignore_schema else None
+            if extension and not attr:
+                raise ValueError(f"Attribute missing from {param}")
+            subattr = subattr or None
+            param_set.add((
+                extension or attr,
+                attr if extension else subattr,
+                subattr if extension else None
+            ))
+        return frozenset(param_set)

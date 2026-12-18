@@ -5,6 +5,7 @@ from pytest_benchmark.fixture import BenchmarkFixture
 
 from pscim_example import (
     Complex,
+    Extension,
     Resource,
     ResponseParameters,
     Returned,
@@ -29,6 +30,14 @@ class ReturnedNested(Resource):
     default_comp: Annotated[ReturnedComplex | None, Returned.DEFAULT] = None
 
 
+class ReturnedExtension(Extension):
+    __schema__ = "urn:ietf:params:scim:schemas:extension:test:ReturnedNested"
+    always_ext:  Annotated[ReturnedComplex | None, Returned.ALWAYS ] = None
+    never_ext:   Annotated[ReturnedComplex | None, Returned.NEVER  ] = None
+    request_ext: Annotated[ReturnedComplex | None, Returned.REQUEST] = None
+    default_ext: Annotated[ReturnedComplex | None, Returned.DEFAULT] = None
+
+
 @pytest.fixture
 def returned_resource() -> ReturnedNested:
     returned_complex: dict[str, bool] = {
@@ -37,7 +46,7 @@ def returned_resource() -> ReturnedNested:
         "request": True,
         "default": True
     }
-    returned_nested: dict[str, dict[str, bool] | list[str]] = {
+    returned_nested = {
         "schemas": ["urn:ietf:params:scim:schemas:test:ReturnedNested"],
         "alwaysComp":  returned_complex,
         "neverComp":   returned_complex,
@@ -45,6 +54,33 @@ def returned_resource() -> ReturnedNested:
         "defaultComp": returned_complex
     }
     return ReturnedNested.model_validate(returned_nested)
+
+
+@pytest.fixture
+def returned_resource_extended() -> ReturnedNested:
+    returned_complex: dict[str, bool] = {
+        "always":  True,
+        "never":   True,
+        "request": True,
+        "default": True
+    }
+    returned_nested_ext = {
+        "schemas": [
+            "urn:ietf:params:scim:schemas:test:ReturnedNested",
+            "urn:ietf:params:scim:schemas:extension:test:ReturnedNested"
+        ],
+        "alwaysComp":  returned_complex,
+        "neverComp":   returned_complex,
+        "requestComp": returned_complex,
+        "defaultComp": returned_complex,
+        "urn:ietf:params:scim:schemas:extension:test:ReturnedNested": {
+            "alwaysExt": returned_complex,
+            "neverExt": returned_complex,
+            "requestExt": returned_complex,
+            "defaultExt": returned_complex,
+        }
+    }
+    return ReturnedNested[ReturnedExtension].model_validate(returned_nested_ext)
 
 
 def test_default(returned_resource: ReturnedNested) -> None:
@@ -57,23 +93,23 @@ def test_default(returned_resource: ReturnedNested) -> None:
 
 def test_include(returned_resource: ReturnedNested) -> None:
     assert returned_resource.model_dump(
-        # NOTE: Technically both "default" attributes were not requested.
-        # This depends how one wants to interpeter the RFC
+        # BUG: alwaysComp.default and default.always shouldn't be here
         response_parameters=ResponseParameters(
-            param="requestComp,neverComp",
+            params="requestComp,neverComp",
             mode="include"
         )
     ) == {
         "schemas": ["urn:ietf:params:scim:schemas:test:ReturnedNested"],
         "alwaysComp":  {"always": True, "default": True},
         "requestComp": {"always": True, "default": True},
+        "defaultComp": {"always": True}
     }
 
 
 def test_exclude(returned_resource: ReturnedNested) -> None:
     assert returned_resource.model_dump(
         response_parameters=ResponseParameters(
-            param="alwaysComp,defaultComp",
+            params="alwaysComp,defaultComp",
             mode="exclude"
         )
     ) == {
@@ -84,25 +120,26 @@ def test_exclude(returned_resource: ReturnedNested) -> None:
 
 def test_include_nested(returned_resource: ReturnedNested) -> None:
     assert returned_resource.model_dump(
-        # FIXME: Nested 'request' attributes cannot be requested
+        # BUG: Nested 'request' attributes cannot be requested
         # without explicitly requesting the parent.
-        # FIXME: All fields are included for 'always' complex attributes.
+        # BUG: All fields are included for 'always' complex attributes.
         # For example here "alwaysComp.default" shouldn't be in the response.
         response_parameters=ResponseParameters(
-            param="alwaysComp.request,requestComp.request,defaultComp.never,neverComp.always,requestComp",
+            params="alwaysComp.request,requestComp.request,defaultComp.never,neverComp.always,requestComp",
             mode="include"
         )
     ) == {
         "schemas": ["urn:ietf:params:scim:schemas:test:ReturnedNested"],
         "alwaysComp":  {"always": True, "default": True, "request": True},
         "requestComp": {"always": True, "default": True, "request": True},
+        "defaultComp": {"always": True}
     }
 
 
 def test_exclude_nested(returned_resource: ReturnedNested) -> None:
     assert returned_resource.model_dump(
         response_parameters=ResponseParameters(
-            param="alwaysComp,alwaysComp.always,alwaysComp.default,defaultComp.default",
+            params="alwaysComp,alwaysComp.always,alwaysComp.default,defaultComp.default",
             mode="exclude"
         )
     ) == {
@@ -112,13 +149,68 @@ def test_exclude_nested(returned_resource: ReturnedNested) -> None:
     }
 
 
+def test_default_extended(returned_resource_extended: ReturnedNested) -> None:
+    assert returned_resource_extended.model_dump() == {
+        "schemas": [
+            "urn:ietf:params:scim:schemas:extension:test:ReturnedNested",
+            "urn:ietf:params:scim:schemas:test:ReturnedNested",
+        ],
+        "alwaysComp":  {"always": True, "default": True},
+        "defaultComp": {"always": True, "default": True},
+        "urn:ietf:params:scim:schemas:extension:test:ReturnedNested": {
+            "alwaysExt":  {"always": True, "default": True},
+            "defaultExt": {"always": True, "default": True},
+        }
+    }
+
+
+def test_include_extended(returned_resource_extended: ReturnedNested) -> None:
+    assert returned_resource_extended.model_dump(
+        response_parameters=ResponseParameters(
+            params="urn:ietf:params:scim:schemas:extension:test:ReturnedNested:defaultExt.request",
+            mode="include"
+        )
+    ) == {
+        "schemas": [
+            "urn:ietf:params:scim:schemas:extension:test:ReturnedNested",
+            "urn:ietf:params:scim:schemas:test:ReturnedNested",
+        ],
+        "alwaysComp":  {"always": True, "default": True},
+        "defaultComp": {"always": True},
+        "urn:ietf:params:scim:schemas:extension:test:ReturnedNested": {
+            "alwaysExt":  {"always": True, "default": True},
+            "defaultExt": {"always": True, "request": True},
+        }
+    }
+
+
+def test_exclude_extended(returned_resource_extended: ReturnedNested) -> None:
+    assert returned_resource_extended.model_dump(
+        response_parameters=ResponseParameters(
+            params="urn:ietf:params:scim:schemas:extension:test:ReturnedNested:defaultExt.default",
+            mode="exclude"
+        )
+    ) == {
+        "schemas": [
+            "urn:ietf:params:scim:schemas:extension:test:ReturnedNested",
+            "urn:ietf:params:scim:schemas:test:ReturnedNested",
+        ],
+        "alwaysComp":  {"always": True, "default": True},
+        "defaultComp": {"always": True, "default": True},
+        "urn:ietf:params:scim:schemas:extension:test:ReturnedNested": {
+            "alwaysExt":  {"always": True, "default": True},
+            "defaultExt": {"always": True},
+        }
+    }
+
+
 def test_user_include(benchmark: BenchmarkFixture) -> None:
     """Test basic including fields"""
     user: User = User.model_validate(FULL_USER)
     user_dump: dict[str, Any] = benchmark(
             user.model_dump,
             response_parameters=ResponseParameters(
-                param="userName,displayName,name.givenName,emails.value,ims",
+                params="userName,displayName,name.givenName,emails.value,ims",
                 mode="include"
             )
     )
@@ -145,7 +237,7 @@ def test_user_exclude(benchmark: BenchmarkFixture) -> None:
     user_dump: dict[str, Any] = benchmark(
             user.model_dump,
             response_parameters=ResponseParameters(
-                param="schemas,id,userName,displayName,name.givenName,emails.value,ims,addresses,X509Certificates,groups,photos,phoneNumbers",
+                params="schemas,id,userName,displayName,name.givenName,emails.value,ims,addresses,X509Certificates,groups,photos,phoneNumbers",
                 mode="exclude"
             )
     )

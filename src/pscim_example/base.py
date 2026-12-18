@@ -131,21 +131,21 @@ class SCIMBaseModel(BaseModel):
 
             if Returned.NEVER in metadata:
                 never.add(alias)
-                never_res.add((field_info.validation_alias, None))
+                never_res.add((field_info.validation_alias, None, None))
             elif Returned.REQUEST in metadata:
                 request.add(alias)
-                request_res.add((field_info.validation_alias, None))
+                request_res.add((field_info.validation_alias, None, None))
             elif Returned.ALWAYS in metadata:
                 always.add(alias)
-                always_res.add((field_info.validation_alias, None))
+                always_res.add((field_info.validation_alias, None, None))
             if issubclass(base_type, SCIMBaseModel):
                 child_cache = base_type._response_parameters_cache
-                if Returned.ALWAYS in metadata and child_cache.always:
-                    always_res |= {(field_info.validation_alias, cc[0]) for cc in child_cache.always}
+                if child_cache.always:
+                    always_res |= {(field_info.validation_alias, cc[0], cc[1]) for cc in child_cache.always}
                 if child_cache.never:
-                    never_res |= {(field_info.validation_alias, cc[0]) for cc in child_cache.never}
+                    never_res |= {(field_info.validation_alias, cc[0], cc[1]) for cc in child_cache.never}
                 if child_cache.request:
-                    request_res |= {(field_info.validation_alias, cc[0]) for cc in child_cache.request}
+                    request_res |= {(field_info.validation_alias, cc[0], cc[1]) for cc in child_cache.request}
 
             if Required.TRUE in metadata:
                 required.add(alias)
@@ -257,45 +257,54 @@ class SCIMBaseModel(BaseModel):
     ) -> tuple[IncExDict | None, IncExDict | None]:
         def _set_to_inc_ex(inc_ex_set: frozenset[AttributeNotation]) -> IncExDict:
             inc_ex_filter: IncExDict = {}
-            for field, sub_field in inc_ex_set:
-                if field not in cls._field_cache:
-                    raise ValueError(f"Field '{field}' doesn't exist.")
+            for parts in inc_ex_set:
+                parts = [part for part in reversed(parts) if part is not None]
+                current_model: type[SCIMBaseModel] = cls
+                current_filter: IncExDict = inc_ex_filter
+                while True:
+                    field = parts.pop()
 
-                field_cache = cls._field_cache[field]
-                field_name = field_cache.field_name
-                field_type = field_cache.base_type
-                is_multivalued = field_cache.is_multivalued
+                    if field not in current_model._field_cache:
+                        raise ValueError(f"Field '{field}' doesn't exist.")
 
-                if not sub_field:
-                    inc_ex_filter[field_name] = True
-                elif inc_ex_filter.get(field_name) is not True:
+                    field_cache = current_model._field_cache[field]
+                    field_name = field_cache.field_name
+                    field_type = field_cache.base_type
+                    is_multivalued = field_cache.is_multivalued
+
+                    if not parts:
+                        current_filter[field_name] = True
+                        break
+                    if current_filter.get(field_name) is True:
+                        break
+
                     if not issubclass(field_type, SCIMBaseModel):
-                        raise ValueError(f"Field '{field}' is not complex attribute.")
-                    elif sub_field not in field_type._field_cache:
-                        raise ValueError(f"Sub-field '{sub_field}' doesn't exist in '{field}'")
-                    sub_field_cache = field_type._field_cache[sub_field]
-                    sub_filter = inc_ex_filter.setdefault(field_name, {})
+                        raise TypeError(f"Field '{field}' is not complex or extension.")
+                    current_model = field_type
+                    current_filter = current_filter.setdefault(field_name, {})  # ty: ignore[invalid-assignment]
                     if is_multivalued:
-                        sub_filter = sub_filter.setdefault("__all__", {})  # ty: ignore[missing-union-attribute]
-                    sub_filter[sub_field_cache.field_name] = True  # ty: ignore[invalid-assignment]
+                        current_filter = current_filter.setdefault("__all__", {})  # ty: ignore[invalid-assignment]
 
             return inc_ex_filter
 
+        response_cache = cls._response_parameters_cache
+        if response_parameters is None:
+            return None, _set_to_inc_ex(response_cache.never | response_cache.request)
+
         include_incex: IncExDict | None = None
         exclude_incex: IncExDict | None = None
-        response_cache = cls._response_parameters_cache
+        schema: str | None = getattr(cls, "__schema__", None)
+        schema = schema.lower() if isinstance(schema, str) else None
+        param = response_parameters.to_attribute_set(cls._field_cache.keys(), schema)
 
-        # TODO: Extensions
-        if response_parameters is None:
-            exclude_incex = _set_to_inc_ex(response_cache.never | response_cache.request)
-        elif response_parameters.mode == "include":
-            include_incex = _set_to_inc_ex((response_parameters.param - response_cache.never) | response_cache.always)
+        if response_parameters.mode == "include":
+            include_incex = _set_to_inc_ex((param - response_cache.never) | response_cache.always)
             exclude_incex = _set_to_inc_ex(
-                response_cache.never | (response_cache.request - response_parameters.param)
+                response_cache.never | (response_cache.request - param)
             )
         elif response_parameters.mode == "exclude":
             exclude_incex = _set_to_inc_ex(
-                (response_cache.never | response_cache.request | response_parameters.param) - response_cache.always
+                (response_cache.never | response_cache.request | param) - response_cache.always
             )
 
         return include_incex, exclude_incex

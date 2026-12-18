@@ -1,8 +1,5 @@
 # TODO
 
-## Extensions
-- ResponseParameters
-
 ## Filter
 - Parser a separate module
 - Pyparsing

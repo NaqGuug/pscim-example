@@ -21,7 +21,7 @@
 
 ### ?Attributes=<attributes>
 1. Only include scalar always
-    - If scalar always is in complex attribute, include only if parent is always.
+    - If scalar 'always' is in complex attribute, include only if parent is included.
 2. Include user defined attributes
     - If attribute is complex, include whole object (always+default)
     - If attibute is sub-field of complex, only include it and any always fields inside the complex attribute
