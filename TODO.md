@@ -16,10 +16,6 @@
     - Lambda?
 
 ## Full tests
-- Validation
-    - Wrong schemas
-    - Extra fields
-- Dump
 - CRUD
 - Patch
 - Filters

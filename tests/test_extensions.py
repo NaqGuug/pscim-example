@@ -100,4 +100,4 @@ def test_invalid_extension() -> None:
     """Make sure resources cannot be extended with arbitary objects."""
 
     with pytest.raises(TypeError, match="<class 'str'> is not an extension."):
-        _InvalidResource = Resource1[str]  # ty: ignore[invalid-argument-type]
+        Resource1[str]  # ty: ignore[invalid-argument-type]

@@ -1,4 +1,7 @@
+from copy import deepcopy
+
 import pytest
+from pydantic import ValidationError
 from pytest import WarningsRecorder
 from pytest_benchmark.fixture import BenchmarkFixture
 
@@ -122,3 +125,27 @@ def test_enterprise_user_validation_json(
         w = recwarn.pop(RuntimeWarning)
         assert issubclass(w.category, RuntimeWarning)
         assert str(w.message) == "Field 'password' with returned characteristic 'never' has value."
+
+
+def test_extra_fields_forbidden() -> None:
+    """Test for extra field error."""
+    full_user = deepcopy(FULL_USER)
+    full_user["ExtraField"] = "OH NO!"
+    with pytest.raises(ValidationError):
+        User.model_validate(full_user)
+
+
+def test_schemas_missing() -> None:
+    """Test for missing schemas"""
+    full_user = deepcopy(FULL_USER)
+    full_user["schemas"] = []
+    with pytest.raises(ValidationError):
+        User.model_validate(full_user)
+
+
+def test_schemas_extra() -> None:
+    """Test for extra schemas"""
+    full_user = deepcopy(FULL_USER)
+    full_user["schemas"].append("urn:ietf:param:extraschema")
+    with pytest.raises(ValidationError):
+        User.model_validate(full_user)
