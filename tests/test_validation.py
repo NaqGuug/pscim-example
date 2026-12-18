@@ -1,4 +1,5 @@
 import pytest
+from pytest import WarningsRecorder
 from pytest_benchmark.fixture import BenchmarkFixture
 
 from pscim_example import EnterpriseUser, ExchangeDirection, User
@@ -12,7 +13,11 @@ from .fixtures import ENTERPRISE_USER_JSON, FULL_USER, FULL_USER_JSON
     ExchangeDirection.REQUEST,
     ExchangeDirection.RESPONSE
 ])
-def test_full_user_validation(benchmark: BenchmarkFixture, direction: ExchangeDirection) -> None:
+def test_full_user_validation(
+    benchmark: BenchmarkFixture,
+    direction: ExchangeDirection,
+    recwarn: WarningsRecorder
+) -> None:
     """Test full user from RFC 7643 section 8.2 gets validated (python)."""
     full_user_object: User = benchmark(User.model_validate, FULL_USER, scim_direction=direction)
 
@@ -29,6 +34,13 @@ def test_full_user_validation(benchmark: BenchmarkFixture, direction: ExchangeDi
     else:
         assert full_user_object.id == "2819c223-7f76-453a-919d-413861904646"
 
+    # Check warnings
+    if direction == ExchangeDirection.RESPONSE:
+        assert len(recwarn) == 1
+        w = recwarn.pop(RuntimeWarning)
+        assert issubclass(w.category, RuntimeWarning)
+        assert str(w.message) == "Field 'password' with returned characteristic 'never' has value."
+
 
 @pytest.mark.parametrize("direction", [
     None,
@@ -36,7 +48,11 @@ def test_full_user_validation(benchmark: BenchmarkFixture, direction: ExchangeDi
     ExchangeDirection.REQUEST,
     ExchangeDirection.RESPONSE
 ])
-def test_full_user_validation_json(benchmark: BenchmarkFixture, direction: ExchangeDirection) -> None:
+def test_full_user_validation_json(
+    benchmark: BenchmarkFixture,
+    direction: ExchangeDirection,
+    recwarn: WarningsRecorder
+) -> None:
     """Test full user from RFC 7643 section 8.2 gets validated (json)."""
     full_user_object: User = benchmark(User.model_validate_json, FULL_USER_JSON, scim_direction=direction)
 
@@ -53,6 +69,13 @@ def test_full_user_validation_json(benchmark: BenchmarkFixture, direction: Excha
     else:
         assert full_user_object.id == "2819c223-7f76-453a-919d-413861904646"
 
+    # Check warnings
+    if direction == ExchangeDirection.RESPONSE:
+        assert len(recwarn) == 1
+        w = recwarn.pop(RuntimeWarning)
+        assert issubclass(w.category, RuntimeWarning)
+        assert str(w.message) == "Field 'password' with returned characteristic 'never' has value."
+
 
 @pytest.mark.parametrize("direction", [
     None,
@@ -60,7 +83,11 @@ def test_full_user_validation_json(benchmark: BenchmarkFixture, direction: Excha
     ExchangeDirection.REQUEST,
     ExchangeDirection.RESPONSE
 ])
-def test_enterprise_user_validation_json(benchmark: BenchmarkFixture, direction: ExchangeDirection) -> None:
+def test_enterprise_user_validation_json(
+    benchmark: BenchmarkFixture,
+    direction: ExchangeDirection,
+    recwarn: WarningsRecorder
+) -> None:
     """Test enterprise user from RFC 7643 section 8.3 gets validated (json)."""
     full_user_object: User = benchmark(
         User[EnterpriseUser].model_validate_json,
@@ -88,3 +115,10 @@ def test_enterprise_user_validation_json(benchmark: BenchmarkFixture, direction:
     else:
         assert full_user_object.id == "2819c223-7f76-453a-919d-413861904646"
         assert full_user_object["urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:manager.displayName"] == "John Smith"
+
+    # Check warnings
+    if direction == ExchangeDirection.RESPONSE:
+        assert len(recwarn) == 1
+        w = recwarn.pop(RuntimeWarning)
+        assert issubclass(w.category, RuntimeWarning)
+        assert str(w.message) == "Field 'password' with returned characteristic 'never' has value."
