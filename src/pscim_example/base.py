@@ -179,7 +179,9 @@ class SCIMBaseModel(BaseModel):
 
         value: Any = self
         if extension:
-            value = getattr(self, extension)
+            schema: str | None = getattr(self, "__schema__", None)
+            if schema is None or extension != schema.lower():
+                value = getattr(self, extension)
 
         if attr not in value._field_cache:
             raise KeyError(f"Invalid key: '{attr}'")
@@ -205,7 +207,9 @@ class SCIMBaseModel(BaseModel):
             final_attr = attr
 
             if extension:
-                obj = getattr(self, extension)
+                schema: str | None = getattr(self, "__schema__", None)
+                if schema is None or extension != schema.lower():
+                    obj = getattr(self, extension)
             if subattr:
                 if attr not in obj._field_cache:
                     raise KeyError(f"Invalid key: '{attr}'")
@@ -236,7 +240,9 @@ class SCIMBaseModel(BaseModel):
             final_attr = attr
 
             if extension:
-                obj = getattr(self, extension)
+                schema: str | None = getattr(self, "__schema__", None)
+                if schema is None or extension != schema.lower():
+                    obj = getattr(self, extension)
             if subattr:
                 if attr not in obj._field_cache:
                     raise KeyError(f"Invalid key: '{attr}'")
