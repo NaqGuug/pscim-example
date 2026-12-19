@@ -35,6 +35,14 @@
     - If excluding 'always' complex attribute holding always fields, only return the always fields
 
 
+## Filtering
+
+### Errata links
+- https://errata.rfc-editor.org/eid4690/
+- https://errata.rfc-editor.org/eid7322/
+- https://errata.rfc-editor.org/eid7319/
+
+
 ## Performance
 
 ### Validation
