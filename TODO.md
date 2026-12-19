@@ -1,16 +1,9 @@
 # TODO
 
-## Filter
-- Parser a separate module
-- Pyparsing
-
 ## Patch
-- Custom message
 - Method to apply patch operations
 
 ## Message objects
-- Patch
-- Error
 - Mainly ListResponse, how do we handle returned characteristics
     - Probably some class var which set_to_inc_ex will read.
     - Lambda?
@@ -18,7 +11,6 @@
 ## Full tests
 - CRUD
 - Patch
-- Filters
 
 ## Documentation
 - README
