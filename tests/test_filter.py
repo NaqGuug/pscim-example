@@ -1,5 +1,6 @@
 import pytest
 from pyparsing import ParseException
+from pytest_benchmark.fixture import BenchmarkFixture
 
 from pscim_filter_parser import scim_filter, scim_path
 from pscim_filter_parser.filter_ast import Filter, ValuePath
@@ -33,9 +34,9 @@ from pscim_filter_parser.filter_ast import Filter, ValuePath
 
     'emails[type eq "work" or (type eq "home" and value ew "@example.com")]',
 ])
-def test_filter_parse_valid(filter_: str) -> None:
+def test_filter_parse_valid(benchmark: BenchmarkFixture, filter_: str) -> None:
     """Parse valid filters"""
-    result = scim_filter.parse_string(filter_, parse_all=True)[0]
+    result = benchmark(scim_filter.parse_string, filter_, parse_all=True)[0]
     assert isinstance(result, Filter.__value__)
 
 
@@ -94,10 +95,10 @@ def test_filter_parse_valid(filter_: str) -> None:
     'amount eq -',
     'amount eq 00',
 ])
-def test_filter_parse_invalid(filter_: str) -> None:
+def test_filter_parse_invalid(benchmark: BenchmarkFixture, filter_: str) -> None:
     """Parse invalid filters"""
     with pytest.raises(ParseException):
-        scim_filter.parse_string(filter_, parse_all=True)
+        benchmark(scim_filter.parse_string, filter_, parse_all=True)
 
 
 @pytest.mark.parametrize("path", [
@@ -110,9 +111,9 @@ def test_filter_parse_invalid(filter_: str) -> None:
     'members[value eq "2819c223-7f76-453a-919d-413861904646"].display',
     'urn:ietf:params:scim:schemas:core:2.0:User:emails[type eq "work"].value',
 ])
-def test_path_parse_valid(path: str) -> None:
+def test_path_parse_valid(benchmark: BenchmarkFixture, path: str) -> None:
     """Parse valid paths"""
-    result = scim_path.parse_string(path, parse_all=True)[0]
+    result = benchmark(scim_path.parse_string, path, parse_all=True)[0]
     assert isinstance(result, ValuePath)
 
 
@@ -128,7 +129,7 @@ def test_path_parse_valid(path: str) -> None:
     'emails[type eq "work"].value.deeper',
     'emails.value[type eq "work"].value',
 ])
-def test_path_parse_invalid(path: str) -> None:
+def test_path_parse_invalid(benchmark: BenchmarkFixture, path: str) -> None:
     """Parse invalid paths"""
     with pytest.raises(ParseException):
-        scim_path.parse_string(path, parse_all=True)
+        benchmark(scim_path.parse_string, path, parse_all=True)
