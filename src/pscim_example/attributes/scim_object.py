@@ -2,29 +2,13 @@ from typing import Annotated, ClassVar
 
 from pydantic import field_serializer, field_validator
 
-from pscim_example import Returned
 from pscim_example.base import SCIMBaseModel
 from pscim_example.base_types import URN
-
-
-class Complex(SCIMBaseModel):
-    """Complex attribute type"""
-
-
-class Extension(SCIMBaseModel):
-    """Extension"""
-
-    __schema__: ClassVar[URN]
-    """Schema of the extension"""
-
-    @classmethod
-    def __pydantic_init_subclass__(cls, **_kwargs) -> None:
-        if not hasattr(cls, "__schema__"):
-            raise ValueError("Base schema not defined.")
+from pscim_example.characteristics import Returned
 
 
 class SCIMObjectBase(SCIMBaseModel):
-    """Base for resources, messages and extensions."""
+    """Base for resources and messages."""
 
     __schema__: ClassVar[URN]
     """Main schema of the resource"""

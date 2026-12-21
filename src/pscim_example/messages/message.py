@@ -1,4 +1,4 @@
-from pscim_example.resources.attributes import SCIMObjectBase
+from pscim_example.attributes.scim_object import SCIMObjectBase
 
 
 class Message(SCIMObjectBase):

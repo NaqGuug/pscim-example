@@ -9,7 +9,8 @@ from pscim_example import (
     Returned,
     Uniqueness,
 )
-from pscim_example.resources import Complex, Resource
+from pscim_example.attributes import Complex
+from pscim_example.resources import Resource
 
 
 class Name(Complex):

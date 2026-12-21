@@ -1,5 +1,6 @@
-from .base import (
-    SCIMBaseModel,
+from .attributes import (
+    Complex,
+    Extension,
 )
 from .base_types import (
     URI,
@@ -21,9 +22,7 @@ from .messages import (
     ScimType,
 )
 from .resources import (
-    Complex,
     EnterpriseUser,
-    Extension,
     Mandatory,
     Meta,
     Resource,
@@ -52,7 +51,6 @@ __all__ = [
     "Resource",
     "ResponseParameters",
     "Returned",
-    "SCIMBaseModel",
     "ScimType",
     "Uniqueness",
     "User",

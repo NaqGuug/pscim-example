@@ -20,9 +20,8 @@ from pscim_example import (
     Returned,
     Uniqueness,
 )
-from pscim_example.resources import Complex, Extension
-
-from .attributes import SCIMObjectBase
+from pscim_example.attributes import Complex, Extension
+from pscim_example.attributes.scim_object import SCIMObjectBase
 
 
 class Mandatory[T: Extension]:

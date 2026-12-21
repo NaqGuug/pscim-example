@@ -7,7 +7,7 @@ from pscim_example import (
     Mutability,
     Required,
 )
-from pscim_example.resources import Complex, Extension
+from pscim_example.attributes import Complex, Extension
 
 
 class Manager(Complex):

@@ -5,7 +5,7 @@ from typing import Any, Self
 # from typing_extensions import TypeForm
 from pydantic import Field, field_validator, model_validator
 
-from pscim_example.resources import Complex
+from pscim_example.attributes import Complex
 from pscim_filter_parser import Filter, scim_path
 
 from .message import Message
